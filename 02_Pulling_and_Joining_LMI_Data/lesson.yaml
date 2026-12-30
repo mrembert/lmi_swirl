@@ -36,7 +36,7 @@
     Inspect laus_raw with glimpse(laus_raw) to see the columns returned by
     BLSloadR::get_laus().
   CorrectAnswer: glimpse(laus_raw)
-  AnswerTests: lmi_called_fn("glimpse")
+  AnswerTests: lmi_equiv_val(laus_raw)
   Hint: Type glimpse(laus_raw) and press Enter.
 
 - Class: mult_question
@@ -77,7 +77,7 @@
     by running Sys.getenv("CENSUS_API_KEY"). (An empty string "" simply means
     no key is set yet, which is totally fine for this lesson!)
   CorrectAnswer: Sys.getenv("CENSUS_API_KEY")
-  AnswerTests: lmi_called_fn("Sys.getenv")
+  AnswerTests: lmi_equiv_val(Sys.getenv("CENSUS_API_KEY"))
   Hint: Type Sys.getenv("CENSUS_API_KEY") and press Enter.
 
 - Class: cmd_question

@@ -8,6 +8,8 @@ Rather than teaching abstract programming examples, every lesson uses real publi
 
 Requires **R ≥ 4.1.0** (for native pipe `|>` and `BLSloadR` compatibility).
 
+> **IDE Note (RStudio vs. Positron):** Run `swirl()` in **RStudio** or in a standard R session inside **Positron's integrated Terminal** (`R`). Positron's built-in R Console has a known upstream incompatibility with `swirl` commands like `skip()`, `info()`, and `bye()` ([posit-dev/positron#12192](https://github.com/posit-dev/positron/issues/12192)).
+
 First, install the required CRAN packages if you do not already have them:
 
 ```r

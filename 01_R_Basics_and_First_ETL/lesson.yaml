@@ -51,7 +51,7 @@
     Whenever you receive a new dataset in R, your first step is to inspect its
     columns and data types. Run glimpse(laus_sample) to inspect laus_sample.
   CorrectAnswer: glimpse(laus_sample)
-  AnswerTests: lmi_called_fn("glimpse")
+  AnswerTests: lmi_equiv_val(laus_sample)
   Hint: Type glimpse(laus_sample) and press Enter.
 
 - Class: mult_question
