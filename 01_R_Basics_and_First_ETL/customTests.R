@@ -38,3 +38,8 @@ lmi_called_fn <- function(fn_name) {
   expr_txt <- paste(deparse(e$expr), collapse = " ")
   grepl(paste0("\\b", fn_name, "\\s*\\("), expr_txt)
 }
+
+lmi_is_help <- function() {
+  e <- get("e", parent.frame())
+  inherits(e$val, "help_files_with_topic")
+}
