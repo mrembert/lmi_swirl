@@ -45,6 +45,7 @@ swirl()
 | --- | --- | --- | --- |
 | **1** | `01_R_Basics_and_First_ETL` | R objects (`<-`), `glimpse()`, native pipe `|>`, `filter()`, `select()`, `mutate()`, `arrange()` on bundled county LAUS data | 15–20 min |
 | **2** | `02_Pulling_and_Joining_LMI_Data` | `BLSloadR::get_laus()`, `tidycensus::get_acs()`, 5-digit county FIPS extraction, `left_join()`, `group_by()` + `summarize()`, `write_csv()` | 15–20 min |
+| **3** | `03_Reading_CSV_and_Excel_Files` | `readr::read_csv()` (`col_types` for FIPS leading zeros, `na` for suppressed `"*"` values), `readxl::excel_sheets()`, `read_excel()` (`sheet`, `skip`) | 15–20 min |
 
 *Note: All answer tests accept both the modern native pipe `|>` and the classic `magrittr` pipe `%>%`.*
 

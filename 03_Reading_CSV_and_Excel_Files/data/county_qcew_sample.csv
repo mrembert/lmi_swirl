@@ -1,0 +1,13 @@
+fips,area_name,state,employment,avg_weekly_wage
+01001,Autauga County,AL,12450,912
+01073,Jefferson County,AL,358400,1268
+04013,Maricopa County,AZ,2241500,1315
+06037,Los Angeles County,CA,4489200,1620
+08031,Denver County,CO,548600,1685
+09003,Hartford County,CT,498200,1478
+39049,Franklin County,OH,745300,1342
+39035,Cuyahoga County,OH,684900,1298
+39061,Hamilton County,OH,512400,1356
+39153,Summit County,OH,256800,1145
+39009,Athens County,OH,21400,*
+39111,Monroe County,OH,3250,*

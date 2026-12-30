@@ -1,0 +1,194 @@
+- Class: meta
+  Course: NASWA LMI Foundations
+  Lesson: Reading CSV and Excel Files
+  Author: NASWA R User Group
+  Type: Standard
+  Organization: NASWA R User Group
+  Version: 0.2.0
+
+- Class: text
+  Output: >-
+    Welcome to Lesson 3: Reading CSV and Excel Files!
+    In day-to-day LMI work, much of your data arrives as local .csv or .xlsx
+    downloads rather than from an API. In the next 15-20 minutes, you will
+    import both formats cleanly using readr and readxl—and avoid two classic
+    agency pitfalls: dropped leading zeros in FIPS codes and title rows at the
+    top of Excel sheets.
+
+- Class: text
+  Output: >-
+    Quick reminders:
+    - If R prints an error (such as a typo or missing quotes), swirl is still
+      waiting—press the Up Arrow to edit your command and try again.
+    - Check any function's help page anytime with ?function_name (for example,
+      ?read_csv or ?read_excel) without losing your place.
+    - Note: Both readr and readxl are installed with the tidyverse, though in
+      your own scripts you load readxl separately with library(readxl). Both
+      are already loaded for you here.
+
+- Class: text
+  Output: >-
+    In your own scripts, you pass a file path in quotes, such as
+    "data/county_wages.csv" (or use here::here("data", "county_wages.csv") so
+    paths work across computers). Because swirl installs course files in a
+    different folder on each laptop, this lesson pre-sets two safe file path
+    objects for you: csv_path and excel_path.
+
+- Class: cmd_question
+  Output: >-
+    Let's see where the bundled sample CSV lives. Type csv_path and press
+    Enter.
+  CorrectAnswer: csv_path
+  AnswerTests: lmi_equiv_val(csv_path)
+  Hint: Just type csv_path and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Now import that CSV file into an object named qcew_raw using readr's
+    read_csv() function:
+    qcew_raw <- read_csv(csv_path)
+  CorrectAnswer: qcew_raw <- read_csv(csv_path)
+  AnswerTests: lmi_var_equiv("qcew_raw", read_csv(csv_path))
+  Hint: Type qcew_raw <- read_csv(csv_path) and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Notice the column specification message read_csv() printed! Let's inspect
+    the imported table and its column types with glimpse(qcew_raw).
+  CorrectAnswer: glimpse(qcew_raw)
+  AnswerTests: lmi_equiv_val(qcew_raw)
+  Hint: Type glimpse(qcew_raw) and press Enter.
+
+- Class: mult_question
+  Output: >-
+    Look closely at fips and avg_weekly_wage in qcew_raw. What two problems
+    happened when read_csv() guessed the column types automatically?
+  AnswerChoices: 'fips lost leading zeros and avg_weekly_wage became text;fips stayed text and avg_weekly_wage became numeric;Both columns were dropped;The header row was skipped'
+  CorrectAnswer: 'fips lost leading zeros and avg_weekly_wage became text'
+  AnswerTests: omnitest(correctVal = 'fips lost leading zeros and avg_weekly_wage became text')
+  Hint: >-
+    Check the first row of fips (1001 instead of "01001") and the type tag
+    <chr> next to avg_weekly_wage (caused by "*" for suppressed counties).
+
+- Class: text
+  Output: >-
+    Those are the two most common CSV headaches in LMI data:
+    1. Leading zeros in FIPS codes disappear when R treats them as numbers. Fix
+       this by telling read_csv() to keep fips as text:
+         col_types = cols(fips = col_character())
+    2. Suppressed values like "*" or "S" turn an entire numeric column into
+       text. Fix this by telling read_csv() which markers mean missing (NA):
+         na = c("", "NA", "*")
+
+- Class: cmd_question
+  Output: >-
+    Re-import csv_path into qcew_clean with both fixes applied:
+    qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))
+  CorrectAnswer: >-
+    qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))
+  AnswerTests: >-
+    lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*")))
+  Hint: >-
+    Type qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))
+
+- Class: cmd_question
+  Output: >-
+    Inspect qcew_clean with glimpse(qcew_clean) to verify that fips is now
+    <chr> (with "01001" intact) and avg_weekly_wage is <dbl> (with NA for the
+    two suppressed counties).
+  CorrectAnswer: glimpse(qcew_clean)
+  AnswerTests: lmi_equiv_val(qcew_clean)
+  Hint: Type glimpse(qcew_clean) and press Enter.
+
+- Class: text
+  Output: >-
+    Now let's switch to Excel workbooks (.xlsx) using the readxl package.
+    readxl works on every operating system without needing Java or Excel
+    installed—ideal for locked-down agency laptops. Because Excel files often
+    contain multiple tabs, your first step is to list the sheet names with
+    excel_sheets().
+
+- Class: cmd_question
+  Output: >-
+    List the sheet names inside excel_path by running:
+    excel_sheets(excel_path)
+  CorrectAnswer: excel_sheets(excel_path)
+  AnswerTests: lmi_equiv_val(excel_sheets(excel_path))
+  Hint: Type excel_sheets(excel_path) and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    The workbook has three tabs: "Notes", "County_Data", and
+    "Industry_Summary". Read the clean "County_Data" tab into an object named
+    county_xl using read_excel():
+    county_xl <- read_excel(excel_path, sheet = "County_Data")
+  CorrectAnswer: county_xl <- read_excel(excel_path, sheet = "County_Data")
+  AnswerTests: lmi_var_equiv("county_xl", read_excel(excel_path, sheet = "County_Data"))
+  Hint: Type county_xl <- read_excel(excel_path, sheet = "County_Data")
+
+- Class: cmd_question
+  Output: >-
+    Preview the first few rows of county_xl with head(county_xl). Notice how
+    fips stayed <chr> with leading zeros intact because it was formatted as
+    text inside the Excel workbook.
+  CorrectAnswer: head(county_xl)
+  AnswerTests: lmi_equiv_val(head(county_xl))
+  Hint: Type head(county_xl) and press Enter.
+
+- Class: text
+  Output: >-
+    Now let's look at a very common agency Excel layout: a report tab that
+    starts with a title, a source line, and a blank row before the actual
+    column headers begin.
+
+- Class: cmd_question
+  Output: >-
+    Preview what happens when you read "Industry_Summary" with no extra
+    arguments:
+    read_excel(excel_path, sheet = "Industry_Summary")
+  CorrectAnswer: read_excel(excel_path, sheet = "Industry_Summary")
+  AnswerTests: lmi_equiv_val(read_excel(excel_path, sheet = "Industry_Summary"))
+  Hint: Type read_excel(excel_path, sheet = "Industry_Summary") and press Enter.
+
+- Class: mult_question
+  Output: >-
+    Notice how the title became the first column name and the real headers
+    (naics_sector, sector_name, ...) landed inside row 3 of the imported table!
+    To make naics_sector the column header row, what value should we pass to
+    the skip argument in read_excel()?
+  AnswerChoices: skip = 1;skip = 2;skip = 3;skip = 4
+  CorrectAnswer: skip = 3
+  AnswerTests: omnitest(correctVal = 'skip = 3')
+  Hint: >-
+    Skip the title row (1), the source line (2), and the blank row (3) so row
+    4 becomes the header row.
+
+- Class: cmd_question
+  Output: >-
+    Re-read the "Industry_Summary" sheet with skip = 3 and save it to
+    industry_clean:
+    industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 3)
+  CorrectAnswer: industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 3)
+  AnswerTests: lmi_var_equiv("industry_clean", read_excel(excel_path, sheet = "Industry_Summary", skip = 3))
+  Hint: Type industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 3)
+
+- Class: cmd_question
+  Output: >-
+    Mini-challenge! Combine your new Excel import with the dplyr skills from
+    Lesson 1. Pipe industry_clean into arrange(desc(avg_weekly_wage)) and then
+    head(3) to find the top 3 highest-paying sectors.
+  CorrectAnswer: industry_clean |> arrange(desc(avg_weekly_wage)) |> head(3)
+  AnswerTests: lmi_equiv_val(industry_clean |> arrange(desc(avg_weekly_wage)) |> head(3))
+  Hint: Type industry_clean |> arrange(desc(avg_weekly_wage)) |> head(3)
+
+- Class: text
+  Output: >-
+    Nice work! You can now read both CSV and multi-sheet Excel files safely in
+    R while preserving FIPS leading zeros, handling suppressed "*" values, and
+    skipping title rows.
+    A few handy extras for your own agency scripts:
+    - range = "A4:D12" in read_excel() lets you select an exact cell block
+      (great when a sheet also has footnotes at the bottom).
+    - janitor::clean_names() converts messy column headers with spaces or
+      punctuation into tidy snake_case.
+    - writexl::write_xlsx(df, "output.xlsx") exports clean tables back to Excel.
