@@ -19,15 +19,17 @@
 - Class: text
   Output: |
     Three quick tips before we start:
-      1. Whenever you see "...", press Enter to continue. You can also type
-         skip() to move past a question, or bye() to save your progress and
-         exit.
-      2. If R prints an error (like "object not found" or "unexpected symbol")
-         instead of a swirl hint, don't worry—swirl is still waiting for you!
-         Press the Up Arrow key to edit your last command and try again.
-      3. If a prompt turns into a "+" sign, R is waiting for you to finish an
-         incomplete line (like a missing ")" or trailing "|>"). Press Esc to
-         cancel and get the ">" prompt back.
+
+    1. Whenever you see "...", press Enter to continue. You can also type
+    skip() to move past a question, or bye() to save your progress and exit.
+
+    2. If R prints an error (like "object not found" or "unexpected symbol")
+    instead of a swirl hint, don't worry—swirl is still waiting for you!
+    Press the Up Arrow key to edit your last command and try again.
+
+    3. If a prompt turns into a "+" sign, R is waiting for you to finish an
+    incomplete line (like a missing ")" or trailing "|>"). Press Esc to
+    cancel and get the ">" prompt back.
 
 - Class: text
   Output: |
@@ -97,11 +99,13 @@
     Using package::function avoids ambiguity when two packages share a name.
 
     How to return to swirl after opening help:
-      - In RStudio: the help page opens in the Help pane, so you can keep
-        typing in the Console right away.
-      - In a Terminal (such as Positron's Terminal): the help page fills the
-        screen with ":" or "(END)" at the bottom. Press the q key (just the
-        letter q, no Enter needed) to close the help page and return to swirl!
+
+    - In RStudio: the help page opens in the Help pane, so you can keep
+    typing in the Console right away.
+
+    - In a Terminal (such as Positron's Terminal): the help page fills the
+    screen with ":" or "(END)" at the bottom. Press the q key (just the
+    letter q, no Enter needed) to close the help page and return to swirl!
 
 - Class: cmd_question
   Output: >-
@@ -120,7 +124,7 @@
     table on the left and passes it as the first argument to the function on
     the right:
 
-      laus_sample |> head(5)   is the same as   head(laus_sample, 5)
+    laus_sample |> head(5) is the same as head(laus_sample, 5)
 
     (If you have used the older %>% pipe before, both |> and %>% work here.)
 
@@ -138,12 +142,14 @@
     step): filter(). Think of filter() like Excel's row filter—it keeps only
     the ROWS that match a logical condition:
 
-      data |> filter(column_name == "value")
+    data |> filter(column_name == "value")
 
     Two key R syntax rules to watch:
-      - Use double equals (==) to test equality (single = assigns arguments).
-      - Put quotes around text values like "M12". Without quotes, R looks for
-        an object named M12 and throws "object 'M12' not found".
+
+    - Use double equals (==) to test equality (single = assigns arguments).
+
+    - Put quotes around text values like "M12". Without quotes, R looks for
+    an object named M12 and throws "object 'M12' not found".
 
 - Class: cmd_question
   Output: >-

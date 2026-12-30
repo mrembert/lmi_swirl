@@ -17,15 +17,18 @@
 - Class: text
   Output: |
     Quick reminders:
-      - If R prints an error (such as a spelling typo or missing quotes), swirl
-        is still waiting—just press the Up Arrow to edit your command and retry.
-      - Check any function's documentation anytime with ?function_name
-        (for example, ?left_join or ?dplyr::summarize) without losing your
-        place. If help opens inside a terminal viewer, press q to close it and
-        return to swirl.
-      - Type play() to pause swirl and explore objects freely (like
-        names(lmi_joined)), then type nxt() to resume. Type skip() to move past
-        a question, or bye() to save and exit.
+
+    - If R prints an error (such as a spelling typo or missing quotes), swirl
+    is still waiting—just press the Up Arrow to edit your command and retry.
+
+    - Check any function's documentation anytime with ?function_name
+    (for example, ?left_join or ?dplyr::summarize) without losing your
+    place. If help opens inside a terminal viewer, press q to close it and
+    return to swirl.
+
+    - Type play() to pause swirl and explore objects freely (like
+    names(lmi_joined)), then type nxt() to resume. Type skip() to move past
+    a question, or bye() to save and exit.
 
 - Class: text
   Output: |
@@ -216,10 +219,12 @@
   Output: |
     Now let's summarize by group using two new dplyr verbs that work together
     like an Excel PivotTable:
-      - group_by(category) splits your table into groups behind the scenes.
-      - summarize(...) collapses each group down to one summary row using
-        functions like n() for row count and mean(..., na.rm = TRUE) for the
-        average (na.rm = TRUE ignores missing NA values instead of returning NA).
+
+    - group_by(category) splits your table into groups behind the scenes.
+
+    - summarize(...) collapses each group down to one summary row using
+    functions like n() for row count and mean(..., na.rm = TRUE) for the
+    average (na.rm = TRUE ignores missing NA values instead of returning NA).
 
     For example:
 
@@ -246,9 +251,9 @@
 
 - Class: text
   Output: |
-    Finally, let's complete the "Load" (export/save) step of Extract-Transform-
-    Load (ETL) by saving our summary table to a CSV file with readr's
-    write_csv():
+    Finally, let's complete the "Load" (export/save) step of
+    Extract-Transform-Load (ETL) by saving our summary table to a CSV file with
+    readr's write_csv():
 
       write_csv(table_name, "county_lmi_summary.csv")
 

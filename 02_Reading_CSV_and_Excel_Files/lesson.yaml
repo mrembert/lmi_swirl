@@ -18,16 +18,20 @@
 - Class: text
   Output: |
     Quick reminders:
-      - If R prints an error (such as a typo or missing quotes), swirl is still
-        waiting—press the Up Arrow to edit your command and try again.
-      - Check any function's help page anytime with ?function_name (for
-        example, ?read_csv or ?read_excel) without losing your place. If help
-        opens inside a terminal viewer, press q to close it and return to swirl.
-      - Need to check column names or explore freely mid-lesson? Type play() to
-        pause swirl (e.g., run names(qcew_raw)), then type nxt() to resume.
-      - Both readr and readxl are installed with the tidyverse: readr is loaded
-        automatically by library(tidyverse), while readxl needs its own
-        library(readxl) line in your scripts. Both are already loaded here.
+
+    - If R prints an error (such as a typo or missing quotes), swirl is still
+    waiting—press the Up Arrow to edit your command and try again.
+
+    - Check any function's help page anytime with ?function_name (for
+    example, ?read_csv or ?read_excel) without losing your place. If help
+    opens inside a terminal viewer, press q to close it and return to swirl.
+
+    - Need to check column names or explore freely mid-lesson? Type play() to
+    pause swirl (e.g., run names(qcew_raw)), then type nxt() to resume.
+
+    - Both readr and readxl are installed with the tidyverse: readr is loaded
+    automatically by library(tidyverse), while readxl needs its own
+    library(readxl) line in your scripts. Both are already loaded here.
 
 - Class: text
   Output: >-
@@ -75,21 +79,23 @@
 - Class: text
   Output: |
     Those are the two classic CSV rules to enforce defensively in LMI scripts:
-      1. Force FIPS codes to stay text (<chr>) even if a file's first 1,000 rows
-         happen to look numeric (such as states 10-56):
 
-           col_types = cols(fips = col_character())
+    1. Force FIPS codes to stay text (<chr>) even if a file's first 1,000 rows
+    happen to look numeric (such as states 10-56):
 
-         Here, cols() lets you override just the columns you name and let
-         read_csv() guess the rest.
-      2. Tell read_csv() which markers mean missing (NA) so suppressed values
-         like "*" or "S" do not turn an entire numeric column into text:
+    col_types = cols(fips = col_character())
 
-           na = c("", "NA", "*")
+    Here, cols() lets you override just the columns you name and let
+    read_csv() guess the rest.
 
-         The c() function combines multiple values together into a vector. We
-         keep "" and "NA" alongside "*" so blank cells and literal "NA" values
-         (like Meigs County here) are still treated as missing.
+    2. Tell read_csv() which markers mean missing (NA) so suppressed values
+    like "*" or "S" do not turn an entire numeric column into text:
+
+    na = c("", "NA", "*")
+
+    The c() function combines multiple values together into a vector. We
+    keep "" and "NA" alongside "*" so blank cells and literal "NA" values
+    (like Meigs County here) are still treated as missing.
 
 - Class: cmd_question
   Output: >-
@@ -208,14 +214,18 @@
 
     A few handy extras for your own agency scripts (install these packages once
     with install.packages() if you don't have them yet):
-      - here::here("data", "file.csv") builds portable file paths across
-        computers.
-      - range = "A4:D12" in read_excel() selects an exact cell block (great
-        when a sheet also has footnotes at the bottom).
-      - janitor::clean_names() converts messy headers with spaces/punctuation
-        into tidy lowercase snake_case (words_joined_by_underscores).
-      - writexl::write_xlsx(df, "output.xlsx") exports clean tables back to
-        Excel.
+
+    - here::here("data", "file.csv") builds portable file paths across
+    computers.
+
+    - range = "A4:D12" in read_excel() selects an exact cell block (great
+    when a sheet also has footnotes at the bottom).
+
+    - janitor::clean_names() converts messy headers with spaces/punctuation
+    into tidy lowercase snake_case (words_joined_by_underscores).
+
+    - writexl::write_xlsx(df, "output.xlsx") exports clean tables back to
+    Excel.
 
     In Lesson 3, you will pull public BLS LAUS and Census ACS data with
     BLSloadR and tidycensus, standardize 5-digit county FIPS codes, join them
