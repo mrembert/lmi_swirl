@@ -21,7 +21,8 @@
       - If R prints an error (such as a typo or missing quotes), swirl is still
         waiting—press the Up Arrow to edit your command and try again.
       - Check any function's help page anytime with ?function_name (for
-        example, ?read_csv or ?read_excel) without losing your place.
+        example, ?read_csv or ?read_excel) without losing your place. If help
+        opens inside a terminal viewer, press q to close it and return to swirl.
       - Need to check column names or explore freely mid-lesson? Type play() to
         pause swirl (e.g., run names(qcew_raw)), then type nxt() to resume.
       - Both readr and readxl are installed with the tidyverse: readr is loaded

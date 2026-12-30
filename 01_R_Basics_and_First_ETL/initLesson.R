@@ -57,3 +57,13 @@ for (.obj in c("county_ur", "dec_laus")) {
 options(lmi_swirl.l1_laus = .laus_data)
 assign("laus_sample", .laus_data, envir = globalenv())
 rm(.laus_path, .laus_data, .obj)
+
+if ("tools:positron" %in% search()) {
+  message(
+    "\n[Positron Console Detected]\n",
+    "You are running swirl() in Positron's built-in R Console, where swirl\n",
+    "commands like skip(), play(), info(), and bye() may not work reliably.\n",
+    "For the best experience, open Positron's Terminal tab, start R by typing\n",
+    "R, and run library(swirl); swirl() there—or use RStudio.\n"
+  )
+}

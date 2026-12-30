@@ -69,3 +69,13 @@ options(
 assign("csv_path", .csv_tmp, envir = globalenv())
 assign("excel_path", .excel_tmp, envir = globalenv())
 rm(.csv_tmp, .excel_tmp, .obj)
+
+if ("tools:positron" %in% search()) {
+  message(
+    "\n[Positron Console Detected]\n",
+    "You are running swirl() in Positron's built-in R Console, where swirl\n",
+    "commands like skip(), play(), info(), and bye() may not work reliably.\n",
+    "For the best experience, open Positron's Terminal tab, start R by typing\n",
+    "R, and run library(swirl); swirl() there—or use RStudio.\n"
+  )
+}

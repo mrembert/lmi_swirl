@@ -164,3 +164,13 @@ assign("fetch_laus_safe", fetch_laus_safe, envir = globalenv())
 assign("fetch_acs_safe", fetch_acs_safe, envir = globalenv())
 assign("out_file", .out_file, envir = globalenv())
 rm(.out_file, .obj, .laus_fallback_data, .acs_fallback_data)
+
+if ("tools:positron" %in% search()) {
+  message(
+    "\n[Positron Console Detected]\n",
+    "You are running swirl() in Positron's built-in R Console, where swirl\n",
+    "commands like skip(), play(), info(), and bye() may not work reliably.\n",
+    "For the best experience, open Positron's Terminal tab, start R by typing\n",
+    "R, and run library(swirl); swirl() there—or use RStudio.\n"
+  )
+}

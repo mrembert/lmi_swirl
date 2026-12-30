@@ -20,7 +20,9 @@
       - If R prints an error (such as a spelling typo or missing quotes), swirl
         is still waiting—just press the Up Arrow to edit your command and retry.
       - Check any function's documentation anytime with ?function_name
-        (for example, ?left_join or ?dplyr::summarize) without losing your place.
+        (for example, ?left_join or ?dplyr::summarize) without losing your
+        place. If help opens inside a terminal viewer, press q to close it and
+        return to swirl.
       - Type play() to pause swirl and explore objects freely (like
         names(lmi_joined)), then type nxt() to resume. Type skip() to move past
         a question, or bye() to save and exit.

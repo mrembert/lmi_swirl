@@ -90,22 +90,28 @@
   Hint: There are 20 counties and 12 monthly periods (M01 through M12).
 
 - Class: text
-  Output: >-
+  Output: |
     One of the most useful habits in R is checking a function's built-in help
-    page whenever you forget its arguments or syntax. You can look up any
-    function by putting a question mark in front of its name—for example,
-    ?dplyr::filter (without parentheses). Using package::function avoids
-    ambiguity when two packages share the same name.
+    page whenever you forget its arguments or syntax. Put a question mark in
+    front of a function name—for example, ?dplyr::filter (no parentheses).
+    Using package::function avoids ambiguity when two packages share a name.
+
+    How to return to swirl after opening help:
+      - In RStudio: the help page opens in the Help pane, so you can keep
+        typing in the Console right away.
+      - In a Terminal (such as Positron's Terminal): the help page fills the
+        screen with ":" or "(END)" at the bottom. Press the q key (just the
+        letter q, no Enter needed) to close the help page and return to swirl!
 
 - Class: cmd_question
   Output: >-
     Let's try opening the help page for the filter() function in the dplyr
     package (the main data-wrangling package in the tidyverse). Type
-    ?dplyr::filter and press Enter. (If a pager opens in the terminal, press q
-    to return to the R prompt.)
+    ?dplyr::filter and press Enter. (If help fills your terminal screen, press
+    the q key to close it and return to swirl.)
   CorrectAnswer: ?dplyr::filter
   AnswerTests: lmi_is_help("filter")
-  Hint: Type ?dplyr::filter (no parentheses after filter) and press Enter.
+  Hint: Type ?dplyr::filter (no parentheses after filter) and press Enter; in a terminal, press q to exit the help page.
 
 - Class: text
   Output: |
