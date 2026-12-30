@@ -1,0 +1,152 @@
+- Class: meta
+  Course: NASWA LMI Foundations
+  Lesson: R Basics and First Tidyverse ETL
+  Author: NASWA R User Group
+  Type: Standard
+  Organization: NASWA R User Group
+  Version: 0.1.0
+
+- Class: text
+  Output: >-
+    Welcome to Lesson 1 of the NASWA R User Group LMI Foundations course!
+    In the next 15-20 minutes, you will learn the basics of working in the R
+    console and run your first tidyverse Extract-Transform-Load (ETL) workflow
+    on county-level Local Area Unemployment Statistics (LAUS) data.
+
+- Class: text
+  Output: >-
+    A few quick swirl tips before we begin:
+    - Whenever you see "...", press Enter to continue.
+    - Type skip() if you ever get stuck and want to move on.
+    - Type play() to experiment freely in the console, and nxt() to return.
+    - Type bye() to save your progress and exit at any time.
+
+- Class: cmd_question
+  Output: >-
+    Let's start with a basic R building block: creating an object using the
+    assignment arrow (<-). Suppose a county has 4,200 unemployed residents and
+    a labor force of 100,000. Assign 4200 / 100000 to an object named
+    unemp_rate.
+  CorrectAnswer: unemp_rate <- 4200 / 100000
+  AnswerTests: lmi_var_equiv("unemp_rate", 4200 / 100000)
+  Hint: Type unemp_rate <- 4200 / 100000 and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Nice! Creating an object saves it in your Environment, but R does not print
+    it automatically. Type unemp_rate to display its value in the console.
+  CorrectAnswer: unemp_rate
+  AnswerTests: lmi_equiv_val(0.042)
+  Hint: Just type unemp_rate and press Enter.
+
+- Class: text
+  Output: >-
+    For this lesson, we pre-loaded a bundled county LAUS dataset called
+    laus_sample (20 Ohio counties across all 12 months of 2024). Because it is
+    bundled with the lesson, everything works even behind strict agency
+    firewalls. In Lesson 2, we will pull live data with BLSloadR and tidycensus.
+
+- Class: cmd_question
+  Output: >-
+    Whenever you receive a new dataset in R, your first step is to inspect its
+    columns and data types. Run glimpse(laus_sample) to inspect laus_sample.
+  CorrectAnswer: glimpse(laus_sample)
+  AnswerTests: lmi_called_fn("glimpse")
+  Hint: Type glimpse(laus_sample) and press Enter.
+
+- Class: mult_question
+  Output: >-
+    Look at the output from glimpse(laus_sample). It has 240 rows (20 counties
+    x 12 months) and 8 columns. What does each row represent?
+  AnswerChoices: One county in one month;One state per year;One industry per quarter;One occupation statewide
+  CorrectAnswer: One county in one month
+  AnswerTests: omnitest(correctVal = 'One county in one month')
+  Hint: There are 20 counties and 12 monthly periods (M01 through M12).
+
+- Class: text
+  Output: >-
+    In modern tidyverse code, we chain data steps together using the native
+    pipe operator: |> (read as "and then"). It sends the data on the left into
+    the first argument of the function on the right. (If you have used %>%
+    before, both |> and %>% are accepted in this course.)
+
+- Class: cmd_question
+  Output: >-
+    Let's try a simple pipe. Preview the first 5 rows of laus_sample by running:
+    laus_sample |> head(5)
+  CorrectAnswer: laus_sample |> head(5)
+  AnswerTests: lmi_equiv_val(laus_sample |> head(5))
+  Hint: Type laus_sample |> head(5) and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Now let's use filter() to keep only the December 2024 observations
+    (period == "M12"). Pipe laus_sample into filter(period == "M12").
+  CorrectAnswer: laus_sample |> filter(period == "M12")
+  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12"))
+  Hint: 'Use double equals (==) for comparison: laus_sample |> filter(period == "M12")'
+
+- Class: cmd_question
+  Output: >-
+    You can combine multiple conditions inside filter() with a comma. Filter
+    laus_sample to rows where period == "M12" AND unemployment_rate >= 0.05.
+  CorrectAnswer: laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)
+  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12", unemployment_rate >= 0.05))
+  Hint: Type laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)
+
+- Class: cmd_question
+  Output: >-
+    Next, let's narrow down to the columns we need for a county table using
+    select(). Pipe laus_sample into select(area_name, fips, labor_force,
+    unemployment_rate).
+  CorrectAnswer: laus_sample |> select(area_name, fips, labor_force, unemployment_rate)
+  AnswerTests: lmi_equiv_val(laus_sample |> select(area_name, fips, labor_force, unemployment_rate))
+  Hint: Type laus_sample |> select(area_name, fips, labor_force, unemployment_rate)
+
+- Class: cmd_question
+  Output: >-
+    Notice that unemployment_rate is stored as a decimal (e.g., 0.042 for 4.2%),
+    which matches BLSloadR's default format. Use mutate() to add a new column
+    called unemp_pct equal to round(unemployment_rate * 100, 1).
+  CorrectAnswer: laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))
+  AnswerTests: lmi_equiv_val(laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1)))
+  Hint: Type laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))
+
+- Class: cmd_question
+  Output: >-
+    So far we have only printed results to the console. To keep a cleaned table
+    for later steps, assign it to an object with <-. Save the December 2024 rows
+    of laus_sample to a new object called dec_laus.
+  CorrectAnswer: dec_laus <- laus_sample |> filter(period == "M12")
+  AnswerTests: lmi_var_equiv("dec_laus", laus_sample |> filter(period == "M12"))
+  Hint: Type dec_laus <- laus_sample |> filter(period == "M12")
+
+- Class: cmd_question
+  Output: >-
+    Now let's rank counties from highest to lowest unemployment rate using
+    arrange(desc(...)). Pipe dec_laus into arrange(desc(unemployment_rate)).
+  CorrectAnswer: dec_laus |> arrange(desc(unemployment_rate))
+  AnswerTests: lmi_equiv_val(dec_laus |> arrange(desc(unemployment_rate)))
+  Hint: Type dec_laus |> arrange(desc(unemployment_rate))
+
+- Class: cmd_question
+  Output: >-
+    Final mini-challenge! Put three verbs together in one pipeline to find the
+    top 5 counties by December 2024 unemployment rate. Start with laus_sample,
+    filter to period == "M12", select area_name, labor_force, and
+    unemployment_rate, arrange by desc(unemployment_rate), and keep the top 5
+    rows with head(5).
+  CorrectAnswer: laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5)
+  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5))
+  Hint: >-
+    laus_sample |> filter(period == "M12") |>
+    select(area_name, labor_force, unemployment_rate) |>
+    arrange(desc(unemployment_rate)) |> head(5)
+
+- Class: text
+  Output: >-
+    Great work! You just completed your first tidyverse ETL pipeline using real
+    LMI concepts: objects (<-), pipes (|>), filter(), select(), mutate(), and
+    arrange(). In Lesson 2, you will pull public LAUS and ACS data using
+    BLSloadR and tidycensus, join them on 5-digit county FIPS codes, summarize
+    by income tier, and export a clean CSV.

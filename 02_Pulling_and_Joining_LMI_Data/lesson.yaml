@@ -1,0 +1,160 @@
+- Class: meta
+  Course: NASWA LMI Foundations
+  Lesson: Pulling and Joining Public LMI Data
+  Author: NASWA R User Group
+  Type: Standard
+  Organization: NASWA R User Group
+  Version: 0.1.0
+
+- Class: text
+  Output: >-
+    Welcome to Lesson 2: Pulling and Joining Public LMI Data!
+    In this lesson (15-20 minutes), you will learn how state LMI analysts pull
+    county unemployment data with BLSloadR and county income data with
+    tidycensus, standardize 5-digit county FIPS codes, join both tables with
+    left_join(), summarize by income tier, and export a clean CSV.
+
+- Class: text
+  Output: >-
+    In real agency scripts, you pull BLS LAUS flat files directly with:
+      BLSloadR::get_laus(geography = "OH")
+    (no BLS API key required!). Because some state laptops sit behind proxies
+    or firewalls, this lesson includes a safe wrapper, fetch_laus_safe(), that
+    returns the exact same BLSloadR column structure (and can also run live
+    with allow_live = TRUE).
+
+- Class: cmd_question
+  Output: >-
+    Let's load the county LAUS data into an object named laus_raw by running:
+    laus_raw <- fetch_laus_safe("OH")
+  CorrectAnswer: laus_raw <- fetch_laus_safe("OH")
+  AnswerTests: lmi_var_is_df("laus_raw", c("series_id", "period", "value", "area_code", "area_text", "measure_text"))
+  Hint: Type laus_raw <- fetch_laus_safe("OH") and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Inspect laus_raw with glimpse(laus_raw) to see the columns returned by
+    BLSloadR::get_laus().
+  CorrectAnswer: glimpse(laus_raw)
+  AnswerTests: lmi_called_fn("glimpse")
+  Hint: Type glimpse(laus_raw) and press Enter.
+
+- Class: mult_question
+  Output: >-
+    Look at the area_code column in laus_raw (for example, "CN3904900000000").
+    Where is the 5-digit county FIPS code ("39049") located inside area_code?
+  AnswerChoices: Characters 3 through 7;Characters 1 through 5;The last 5 characters;Characters 6 through 10
+  CorrectAnswer: Characters 3 through 7
+  AnswerTests: omnitest(correctVal = 'Characters 3 through 7')
+  Hint: 'Count the characters in "CN3904900000000": C(1), N(2), 3(3), 9(4), 0(5), 4(6), 9(7).'
+
+- Class: cmd_question
+  Output: >-
+    Now let's prepare a clean county LAUS table for December (period == "M12")
+    unemployment rates (measure_text == "unemployment rate"), and extract the
+    5-digit county_fips using substr(area_code, 3, 7). Save the result to
+    laus_clean by running:
+    laus_clean <- laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)) |> select(county_fips, area_text, unemp_rate = value)
+  CorrectAnswer: laus_clean <- laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)) |> select(county_fips, area_text, unemp_rate = value)
+  AnswerTests: lmi_var_equiv("laus_clean", laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)) |> select(county_fips, area_text, unemp_rate = value))
+  Hint: >-
+    laus_clean <- laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |>
+    mutate(county_fips = substr(area_code, 3, 7)) |>
+    select(county_fips, area_text, unemp_rate = value)
+
+- Class: text
+  Output: >-
+    Next, let's bring in county median household income (ACS variable
+    B19013_001) using tidycensus. In your own scripts, you first register a
+    free Census API key once with:
+      tidycensus::census_api_key("YOUR_KEY", install = TRUE)
+    and then run:
+      tidycensus::get_acs(geography = "county", state = "OH", variables = "B19013_001", year = 2023)
+
+- Class: cmd_question
+  Output: >-
+    Let's check whether this R session already has a Census API key configured
+    by running Sys.getenv("CENSUS_API_KEY"). (An empty string "" simply means
+    no key is set yet, which is totally fine for this lesson!)
+  CorrectAnswer: Sys.getenv("CENSUS_API_KEY")
+  AnswerTests: lmi_called_fn("Sys.getenv")
+  Hint: Type Sys.getenv("CENSUS_API_KEY") and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Now load the county ACS median income table into acs_raw using our
+    offline-safe helper:
+    acs_raw <- fetch_acs_safe("OH")
+  CorrectAnswer: acs_raw <- fetch_acs_safe("OH")
+  AnswerTests: lmi_var_is_df("acs_raw", c("GEOID", "NAME", "variable", "estimate", "moe"))
+  Hint: Type acs_raw <- fetch_acs_safe("OH") and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Inspect acs_raw with head(acs_raw) to see the standard tidycensus columns:
+    GEOID, NAME, variable, estimate, and moe.
+  CorrectAnswer: head(acs_raw)
+  AnswerTests: lmi_equiv_val(head(acs_raw))
+  Hint: Type head(acs_raw) and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Keep just the join key and income estimate from acs_raw by selecting GEOID
+    and renaming estimate to median_income. Save it to acs_clean:
+    acs_clean <- acs_raw |> select(GEOID, median_income = estimate)
+  CorrectAnswer: acs_clean <- acs_raw |> select(GEOID, median_income = estimate)
+  AnswerTests: lmi_var_equiv("acs_clean", acs_raw |> select(GEOID, median_income = estimate))
+  Hint: Type acs_clean <- acs_raw |> select(GEOID, median_income = estimate)
+
+- Class: cmd_question
+  Output: >-
+    Now for the key ETL step: joining BLS LAUS and Census ACS on the 5-digit
+    county FIPS code! Use left_join() to join laus_clean and acs_clean where
+    county_fips matches GEOID, and save to lmi_joined:
+    lmi_joined <- laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID"))
+  CorrectAnswer: lmi_joined <- laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID"))
+  AnswerTests: lmi_var_equiv("lmi_joined", laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID")))
+  Hint: Type lmi_joined <- laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID"))
+
+- Class: cmd_question
+  Output: >-
+    Let's compare unemployment across two county income groups. Use mutate()
+    with ifelse() to classify counties with median_income >= 70000 as
+    "Higher Income" and others as "Lower Income", then group_by(income_tier)
+    and summarize() the count (counties = n()) and average unemployment rate
+    (avg_unemp = mean(unemp_rate, na.rm = TRUE)). Save the result to
+    tier_summary.
+  CorrectAnswer: tier_summary <- lmi_joined |> mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")) |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE))
+  AnswerTests: lmi_var_equiv("tier_summary", lmi_joined |> mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")) |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)))
+  Hint: >-
+    tier_summary <- lmi_joined |>
+    mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")) |>
+    group_by(income_tier) |>
+    summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE))
+
+- Class: cmd_question
+  Output: >-
+    Print tier_summary to see how average unemployment compares between higher-
+    and lower-income counties.
+  CorrectAnswer: tier_summary
+  AnswerTests: lmi_equiv_val(tier_summary)
+  Hint: Just type tier_summary and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Finally, let's complete the "Load" step of ETL by exporting tier_summary to
+    CSV. We set a safe temporary file path in out_file so this works even on
+    restricted agency laptops. Run:
+    write_csv(tier_summary, out_file)
+  CorrectAnswer: write_csv(tier_summary, out_file)
+  AnswerTests: lmi_file_created("out_file")
+  Hint: Type write_csv(tier_summary, out_file) and press Enter.
+
+- Class: text
+  Output: >-
+    Congratulations! You just completed a full state LMI ETL workflow:
+    extracting BLS LAUS and Census ACS data, standardizing 5-digit county FIPS
+    codes, joining with left_join(), summarizing by income tier, and exporting
+    a clean CSV. When you are on an open network with BLSloadR and tidycensus
+    installed, try calling fetch_laus_safe("OH", allow_live = TRUE) or
+    BLSloadR::get_laus("OH") directly for your own state!
