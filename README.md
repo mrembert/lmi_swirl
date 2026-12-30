@@ -43,9 +43,9 @@ swirl()
 
 | Lesson | Folder | Focus | Est. Time |
 | --- | --- | --- | --- |
-| **1** | `01_R_Basics_and_First_ETL` | R objects (`<-`), `glimpse()`, native pipe `|>`, `filter()`, `select()`, `mutate()`, `arrange()` on bundled county LAUS data | 15–20 min |
-| **2** | `02_Pulling_and_Joining_LMI_Data` | `BLSloadR::get_laus()`, `tidycensus::get_acs()`, 5-digit county FIPS extraction, `left_join()`, `group_by()` + `summarize()`, `write_csv()` | 15–20 min |
-| **3** | `03_Reading_CSV_and_Excel_Files` | `readr::read_csv()` (`col_types` for FIPS leading zeros, `na` for suppressed `"*"` values), `readxl::excel_sheets()`, `read_excel()` (`sheet`, `skip`) | 15–20 min |
+| **1** | `01_R_Basics_and_First_ETL` | R objects (`<-`), `glimpse()`, native pipe `|>`, `filter()`, `select()`, `mutate()`, `arrange()` on bundled county LAUS data | 20–30 min |
+| **2** | `02_Pulling_and_Joining_LMI_Data` | `BLSloadR::get_laus()`, `tidycensus::get_acs()`, 5-digit county FIPS extraction, `left_join()`, `group_by()` + `summarize()`, `write_csv()` | 20–30 min |
+| **3** | `03_Reading_CSV_and_Excel_Files` | `readr::read_csv()` (`col_types` for FIPS leading zeros, `na` for suppressed `"*"` values), `readxl::excel_sheets()`, `read_excel()` (`sheet`, `skip`) | 20–30 min |
 
 *Note: All answer tests accept both the modern native pipe `|>` and the classic `magrittr` pipe `%>%`.*
 
@@ -53,15 +53,15 @@ swirl()
 
 1. **R Basics & First Tidyverse ETL** *(Prototype — included)*
 2. **Pulling & Joining Public LMI Data (`BLSloadR` + `tidycensus`)** *(Prototype — included)*
-3. **Reshaping & Cleaning Messy LMI Tables (`tidyr` & `stringr`)**
-4. **Multi-Program BLS Extraction (`get_ces()`, `get_oews()`, `get_qcew()`)**
-5. **Visualizing Labor Market Trends with `ggplot2`**
-6. **Demographic Context & Visual Comparisons (`tidycensus` + `ggplot2`)**
+3. **Reading CSV and Excel Files (`readr` + `readxl`)** *(Prototype — included)*
+4. **Reshaping & Cleaning Messy LMI Tables (`tidyr` & `stringr`)**
+5. **Multi-Program BLS Extraction (`get_ces()`, `get_oews()`, `get_qcew()`)**
+6. **Visualizing Labor Market Trends with `ggplot2`**
 7. **Capstone: Repeatable State LMI Brief Pipeline (CSV + PNG export)**
 
 ## Cochair Testing Checklist
 
-When testing Lessons 1–2 on your state agency laptop, please note:
+When testing Lessons 1–3 on your state agency laptop, please note:
 
 1. Whether CRAN installation of `swirl`, `tidyverse`, `BLSloadR`, and `tidycensus` succeeded cleanly.
 2. Whether Option A (GitHub) or Option B (`.swc` file) worked on your agency network.

@@ -42,6 +42,18 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-laus_path <- .find_lesson_file("01_R_Basics_and_First_ETL", file.path("data", "laus_sample.rds"))
-assign("laus_sample", readRDS(laus_path), envir = globalenv())
-rm(laus_path)
+# Clear stale lesson objects if the learner restarts Lesson 1 in the same R session
+for (.obj in c("unemp_rate", "dec_laus")) {
+  if (exists(.obj, envir = globalenv(), inherits = FALSE)) {
+    rm(list = .obj, envir = globalenv())
+  }
+}
+
+.laus_path <- .find_lesson_file("01_R_Basics_and_First_ETL", file.path("data", "laus_sample.rds"))
+.laus_data <- readRDS(.laus_path)
+
+# Keep an immutable reference copy outside globalenv() so customTests.R cannot
+# be corrupted if the learner accidentally overwrites laus_sample.
+options(lmi_swirl.l1_laus = .laus_data)
+assign("laus_sample", .laus_data, envir = globalenv())
+rm(.laus_path, .laus_data, .obj)

@@ -4,34 +4,41 @@
   Author: NASWA R User Group
   Type: Standard
   Organization: NASWA R User Group
-  Version: 0.2.0
+  Version: 0.3.0
 
 - Class: text
   Output: >-
     Welcome to Lesson 1 of the NASWA R User Group LMI Foundations course!
-    In the next 15-20 minutes, you will learn how basic R syntax works and run
-    your first tidyverse Extract-Transform-Load (ETL) workflow on county-level
-    Local Area Unemployment Statistics (LAUS) data.
+    In the next 20-30 minutes, you will learn how basic R syntax works and run
+    your first tidyverse ETL workflow (load data, filter/calculate/sort it, and
+    inspect a clean result) on county-level Local Area Unemployment Statistics
+    (LAUS) data. The tidyverse is a popular collection of R packages designed for
+    working with tables of data.
 
 - Class: text
-  Output: >-
+  Output: |
     Two quick tips before we start:
-    1. Whenever you see "...", press Enter to continue. You can also type
-       skip() to move past a question, or bye() to save your progress and exit.
-    2. What if you see a raw R error (like "object not found" or "unexpected
-       symbol") instead of a swirl hint? That happens whenever R cannot run
-       your line due to a typo or syntax error. Don't worry—swirl is still
-       waiting for you! Press the Up Arrow key to edit your last command and
-       try again.
+      1. Whenever you see "...", press Enter to continue. You can also type
+         skip() to move past a question, or bye() to save your progress and
+         exit.
+      2. If R prints an error (like "object not found" or "unexpected symbol")
+         instead of a swirl hint, don't worry—swirl is still waiting for you!
+         Press the Up Arrow key to edit your last command and try again.
+      3. If a prompt turns into a "+" sign, R is waiting for you to finish an
+         incomplete line (like a missing ")" or trailing "|>"). Press Esc to
+         cancel and get the ">" prompt back.
 
 - Class: text
-  Output: >-
+  Output: |
     Let's start with R's most basic building block: saving a value into an
-    object using the assignment arrow (<-). Think of an object like a labeled
-    box in R's memory:
+    object using the assignment arrow (<-) with NO space between < and -.
+    Think of an object like a labeled box in R's memory:
+
       object_name <- value
+
     Note that R is case-sensitive (unemp_rate and Unemp_Rate are different
-    names) and spelling must be exact.
+    names), spelling must be exact, and numbers never use commas or "$"
+    (write 4200, not 4,200).
 
 - Class: cmd_question
   Output: >-
@@ -39,7 +46,7 @@
     Assign 4200 / 100000 to an object named unemp_rate.
   CorrectAnswer: unemp_rate <- 4200 / 100000
   AnswerTests: lmi_var_equiv("unemp_rate", 4200 / 100000)
-  Hint: Type unemp_rate <- 4200 / 100000 and press Enter.
+  Hint: 'Use <- (no space between < and -) and no commas in numbers: unemp_rate <- 4200 / 100000'
 
 - Class: cmd_question
   Output: >-
@@ -47,14 +54,16 @@
     what is inside an object, just type its name. Type unemp_rate and press
     Enter.
   CorrectAnswer: unemp_rate
-  AnswerTests: lmi_equiv_val(0.042)
-  Hint: Just type unemp_rate and press Enter.
+  AnswerTests: lmi_all(lmi_equiv_val(0.042), lmi_uses_var("unemp_rate"))
+  Hint: Just type unemp_rate (exact spelling, lowercase, no quotes) and press Enter.
 
 - Class: text
-  Output: >-
+  Output: |
     In R, you do work by calling functions. Every function follows the same
-    pattern:
+    pattern, with inputs (called arguments) inside the parentheses:
+
       function_name(argument1, argument2)
+
     For this lesson, we pre-loaded a bundled county LAUS table called
     laus_sample (20 Ohio counties across all 12 months of 2024). Because it is
     bundled with the lesson, everything works even behind agency firewalls.
@@ -65,14 +74,15 @@
     columns, and data types using the glimpse() function. Run
     glimpse(laus_sample).
   CorrectAnswer: glimpse(laus_sample)
-  AnswerTests: lmi_equiv_val(laus_sample)
-  Hint: Type glimpse(laus_sample) and press Enter.
+  AnswerTests: lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_sample))
+  Hint: Type glimpse(laus_sample) (no quotes around laus_sample) and press Enter.
 
 - Class: mult_question
   Output: >-
     Look at the output from glimpse(laus_sample). It has 240 rows (20 counties
     x 12 months) and 8 columns, with data types like <chr> (character text),
-    <int> (whole numbers), and <dbl> (decimals). What does each row represent?
+    <int> (whole numbers), and <dbl> (decimal numbers). What does each row
+    represent?
   AnswerChoices: One county in one month;One state per year;One industry per quarter;One occupation statewide
   CorrectAnswer: One county in one month
   AnswerTests: omnitest(correctVal = 'One county in one month')
@@ -83,24 +93,28 @@
     One of the most useful habits in R is checking a function's built-in help
     page whenever you forget its arguments or syntax. You can look up any
     function by putting a question mark in front of its name—for example,
-    ?filter or help(filter). You can even do this in the middle of any swirl
-    question without losing your place!
+    ?dplyr::filter (without parentheses). Using package::function avoids
+    ambiguity when two packages share the same name.
 
 - Class: cmd_question
   Output: >-
-    Let's try opening the help page for dplyr's filter() function right now.
-    Type ?filter (or help(filter)) and press Enter. (If a pager opens in the
-    terminal, press q to return to the R prompt.)
-  CorrectAnswer: ?filter
-  AnswerTests: lmi_is_help()
-  Hint: Type ?filter and press Enter.
+    Let's try opening the help page for the filter() function in the dplyr
+    package (the main data-wrangling package in the tidyverse). Type
+    ?dplyr::filter and press Enter. (If a pager opens in the terminal, press q
+    to return to the R prompt.)
+  CorrectAnswer: ?dplyr::filter
+  AnswerTests: lmi_is_help("filter")
+  Hint: Type ?dplyr::filter (no parentheses after filter) and press Enter.
 
 - Class: text
-  Output: >-
+  Output: |
     In the tidyverse (and dplyr), we chain data steps together using the pipe
-    operator: |> (read as "and then"). It takes the table on the left and
-    passes it as the first argument to the function on the right:
+    operator: |> (no space between | and >, read as "and then"). It takes the
+    table on the left and passes it as the first argument to the function on
+    the right:
+
       laus_sample |> head(5)   is the same as   head(laus_sample, 5)
+
     (If you have used the older %>% pipe before, both |> and %>% work here.)
 
 - Class: cmd_question
@@ -109,18 +123,20 @@
     running: laus_sample |> head(5)
   CorrectAnswer: laus_sample |> head(5)
   AnswerTests: lmi_equiv_val(laus_sample |> head(5))
-  Hint: Type laus_sample |> head(5) and press Enter.
+  Hint: Type laus_sample |> head(5) — do not repeat laus_sample inside head().
 
 - Class: text
-  Output: >-
-    Now let's learn our first dplyr verb: filter().
-    Think of filter() like Excel's row filter—it keeps only the ROWS that match
-    a logical condition:
+  Output: |
+    Now let's learn our first dplyr verb (a function that performs one data
+    step): filter(). Think of filter() like Excel's row filter—it keeps only
+    the ROWS that match a logical condition:
+
       data |> filter(column_name == "value")
+
     Two key R syntax rules to watch:
-    - Use double equals (==) to test equality (single = assigns arguments).
-    - Put quotes around text values like "M12". Without quotes, R looks for an
-      object named M12 and throws "object 'M12' not found".
+      - Use double equals (==) to test equality (single = assigns arguments).
+      - Put quotes around text values like "M12". Without quotes, R looks for
+        an object named M12 and throws "object 'M12' not found".
 
 - Class: cmd_question
   Output: >-
@@ -128,27 +144,31 @@
     Pipe laus_sample into filter(period == "M12").
   CorrectAnswer: laus_sample |> filter(period == "M12")
   AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12"))
-  Hint: 'Remember double equals (==) and quotes around "M12": laus_sample |> filter(period == "M12")'
+  Hint: 'Remember double equals (==), exact uppercase "M12", and quotes: laus_sample |> filter(period == "M12")'
 
 - Class: text
   Output: >-
     To combine multiple conditions inside filter() ("both must be true"),
     separate them with a comma (,) or ampersand (&)—NOT the English word AND.
-    For example: filter(year == 2024, labor_force > 50000).
+    For example: filter(year == 2024, labor_force > 50000). Notice also that
+    unemployment_rate in laus_sample is stored as a decimal (e.g., 0.042 for
+    4.2%), so 5% is written 0.05 (no quotes around numbers).
 
 - Class: cmd_question
   Output: >-
     Filter laus_sample to rows where period == "M12" and unemployment_rate is
-    at least 0.05 (use >= 0.05), separating the two conditions with a comma.
+    at least 5% (use >= 0.05, without quotes), separating the two conditions
+    with a comma.
   CorrectAnswer: laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)
-  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12", unemployment_rate >= 0.05))
-  Hint: Type laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)
+  AnswerTests: lmi_all(lmi_equiv_val(laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)), lmi_not_string_filter())
+  Hint: 'Use 0.05 (unquoted decimal, not 5): laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)'
 
 - Class: text
-  Output: >-
+  Output: |
     Next up is select(), which chooses which COLUMNS to keep (or drop) from
     your table—just like picking columns for a summary report. Inside select(),
     list unquoted column names separated by commas:
+
       data |> select(col1, col2, col3)
 
 - Class: cmd_question
@@ -156,31 +176,33 @@
     Pipe laus_sample into select() to keep only area_name, fips, labor_force,
     and unemployment_rate.
   CorrectAnswer: laus_sample |> select(area_name, fips, labor_force, unemployment_rate)
-  AnswerTests: lmi_equiv_val(laus_sample |> select(area_name, fips, labor_force, unemployment_rate))
+  AnswerTests: lmi_equiv_val(laus_sample |> select(area_name, fips, labor_force, unemployment_rate), ignore_col_order = TRUE)
   Hint: Type laus_sample |> select(area_name, fips, labor_force, unemployment_rate)
 
 - Class: text
-  Output: >-
+  Output: |
     Our third dplyr verb is mutate(), which adds new calculated columns (or
     updates existing ones)—just like adding a formula column in Excel. Inside
     mutate(), always give your new column a name using a single equals sign (=):
+
       data |> mutate(new_col_name = formula)
 
 - Class: cmd_question
   Output: >-
-    Notice that unemployment_rate is stored as a decimal (e.g., 0.042 for
-    4.2%), matching BLSloadR's default format. Pipe laus_sample into mutate()
-    to create a new column named unemp_pct equal to
-    round(unemployment_rate * 100, 1).
+    Pipe laus_sample into mutate() to create a new column named unemp_pct
+    equal to round(unemployment_rate * 100, 1). The ", 1" tells round() to keep
+    1 decimal place (so 0.0423 becomes 4.2).
   CorrectAnswer: laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))
   AnswerTests: lmi_equiv_val(laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1)))
-  Hint: Type laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))
+  Hint: 'Use a single = after unemp_pct: laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))'
 
 - Class: text
-  Output: >-
-    So far, our piped commands have only printed results to the console—they
-    have not changed laus_sample. To save a cleaned table for later steps, put
-    an object name and <- at the very beginning of the pipeline:
+  Output: |
+    So far, our piped commands have only printed results to the R console (the
+    text window where you type commands)—they have not changed laus_sample. To
+    save a cleaned table for later steps, put an object name and <- at the
+    very beginning of the pipeline:
+
       new_table <- laus_sample |> filter(...)
 
 - Class: cmd_question
@@ -189,7 +211,7 @@
     object named dec_laus.
   CorrectAnswer: dec_laus <- laus_sample |> filter(period == "M12")
   AnswerTests: lmi_var_equiv("dec_laus", laus_sample |> filter(period == "M12"))
-  Hint: Type dec_laus <- laus_sample |> filter(period == "M12")
+  Hint: 'Make sure you assign to dec_laus (not laus_sample): dec_laus <- laus_sample |> filter(period == "M12")'
 
 - Class: text
   Output: >-
@@ -203,7 +225,7 @@
     piping dec_laus into arrange(desc(unemployment_rate)).
   CorrectAnswer: dec_laus |> arrange(desc(unemployment_rate))
   AnswerTests: lmi_equiv_val(dec_laus |> arrange(desc(unemployment_rate)))
-  Hint: Type dec_laus |> arrange(desc(unemployment_rate))
+  Hint: 'Use the column name unemployment_rate (not the unemp_rate object): dec_laus |> arrange(desc(unemployment_rate))'
 
 - Class: cmd_question
   Output: >-
@@ -213,7 +235,7 @@
     unemployment_rate, arrange() by desc(unemployment_rate), and keep the top 5
     rows with head(5).
   CorrectAnswer: laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5)
-  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5))
+  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5), ignore_col_order = TRUE)
   Hint: >-
     laus_sample |> filter(period == "M12") |>
     select(area_name, labor_force, unemployment_rate) |>

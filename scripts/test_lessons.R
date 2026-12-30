@@ -1,7 +1,8 @@
 #!/usr/bin/env Rscript
 # Automated end-to-end validator for all lessons listed in MANIFEST.
-# Verifies YAML parsing, initLesson.R loading, and every cmd_question/mult_question
-# (testing both |> and %>% variants for piped answers).
+# Verifies YAML parsing, initLesson.R loading (both local env and globalenv),
+# every cmd_question/mult_question (testing both |> and %>% variants),
+# negative/newbie mistake regression checks, and .swc installability if present.
 
 suppressPackageStartupMessages({
   library(yaml)
@@ -18,10 +19,15 @@ run_tests <- function() {
     if (!is.null(correctVal)) {
       return(identical(e$val, correctVal))
     }
+    if (!is.null(correctExpr)) {
+      expected <- parse(text = correctExpr)[[1]]
+      return(identical(deparse(e$expr), deparse(expected)))
+    }
     TRUE
   }
 
   failures <- 0L
+  test_envs <- list()
 
   for (lesson in manifest) {
     cat("\n=== Testing lesson:", lesson, "===\n")
@@ -32,13 +38,18 @@ run_tests <- function() {
     stopifnot(file.exists(yaml_path), file.exists(init_path), file.exists(tests_path))
 
     # Clean globalenv objects from previous lesson
-    rm(list = ls(envir = globalenv()), envir = globalenv())
+    rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
 
-    # Source initLesson.R and customTests.R
+    # Verify initLesson.R also works safely when sourced into globalenv() (local = FALSE)
+    source(init_path, local = FALSE)
+    rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+
+    # Now source into a local env (as swirl does) and load customTests.R
     source(init_path, local = new.env(parent = globalenv()))
     test_env <- new.env(parent = globalenv())
     test_env$omnitest <- omnitest
     source(tests_path, local = test_env)
+    test_envs[[lesson]] <- test_env
 
     items <- yaml::read_yaml(yaml_path)
     stopifnot(is.list(items), length(items) > 1, identical(items[[1]]$Class, "meta"))
@@ -65,9 +76,8 @@ run_tests <- function() {
         # Run with native pipe |> (as authored)
         expr <- parse(text = ans_str)[[1]]
         val <- eval(expr, envir = globalenv())
-        e <- list(expr = expr, val = val)
         eval_env <- new.env(parent = test_env)
-        eval_env$e <- e
+        eval_env$e <- list(expr = expr, val = val)
         ok_native <- isTRUE(eval(parse(text = test_str)[[1]], envir = eval_env))
 
         if (!ok_native) {
@@ -94,11 +104,109 @@ run_tests <- function() {
     }
   }
 
+  # --- Regression checks for common newbie false accepts / false rejects ---
+  cat("\n=== Running newbie regression checks ===\n")
+  check_case <- function(label, lesson, ans_str, test_str, expect_pass) {
+    eval_env <- new.env(parent = test_envs[[lesson]])
+    expr <- parse(text = ans_str)[[1]]
+    val <- eval(expr, envir = globalenv())
+    eval_env$e <- list(expr = expr, val = val)
+    actual <- isTRUE(eval(parse(text = test_str)[[1]], envir = eval_env))
+    if (identical(actual, expect_pass)) {
+      cat("  [PASS] ", label, " -> ", actual, "\n", sep = "")
+    } else {
+      cat("  [FAIL] ", label, " -> expected ", expect_pass, ", got ", actual, "\n", sep = "")
+      failures <<- failures + 1L
+    }
+  }
+
+  # Lesson 1 checks
+  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+  source("01_R_Basics_and_First_ETL/initLesson.R", local = new.env(parent = globalenv()))
+  assign("unemp_rate", 0.042, envir = globalenv())
+  check_case("L1 stale unemp_rate + 1 + 1 rejected", "01_R_Basics_and_First_ETL",
+             "1 + 1", 'lmi_var_equiv("unemp_rate", 4200 / 100000)', FALSE)
+  check_case("L1 space-in-arrow rejected", "01_R_Basics_and_First_ETL",
+             "unemp_rate < - 4200 / 100000", 'lmi_var_equiv("unemp_rate", 4200 / 100000)', FALSE)
+  check_case("L1 bare 0.042 rejected on Q2", "01_R_Basics_and_First_ETL",
+             "0.042", 'lmi_all(lmi_equiv_val(0.042), lmi_uses_var("unemp_rate"))', FALSE)
+  check_case("L1 bare laus_sample rejected on glimpse Q3", "01_R_Basics_and_First_ETL",
+             "laus_sample", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_sample))', FALSE)
+  check_case("L1 string '0.05' rejected on filter Q7", "01_R_Basics_and_First_ETL",
+             'laus_sample |> filter(period == "M12", unemployment_rate >= "0.05")',
+             'lmi_all(lmi_equiv_val(laus_sample |> filter(period == "M12", unemployment_rate >= 0.05)), lmi_not_string_filter())', FALSE)
+  check_case("L1 reordered select() accepted", "01_R_Basics_and_First_ETL",
+             "laus_sample |> select(fips, area_name, labor_force, unemployment_rate)",
+             "lmi_equiv_val(laus_sample |> select(area_name, fips, labor_force, unemployment_rate), ignore_col_order = TRUE)", TRUE)
+
+  # Lesson 2 checks
+  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+  source("02_Pulling_and_Joining_LMI_Data/initLesson.R", local = new.env(parent = globalenv()))
+  assign("laus_raw", fetch_laus_safe("OH"), envir = globalenv())
+  assign("acs_raw", fetch_acs_safe("OH"), envir = globalenv())
+  assign("laus_clean", laus_raw |> dplyr::filter(period == "M12", measure_text == "unemployment rate") |> dplyr::mutate(county_fips = substr(area_code, 3, 7)) |> dplyr::select(county_fips, area_text, unemp_rate = value), envir = globalenv())
+  assign("acs_clean", acs_raw |> dplyr::select(GEOID, median_income = estimate), envir = globalenv())
+  assign("lmi_joined", laus_clean |> dplyr::left_join(acs_clean, by = c("county_fips" = "GEOID")), envir = globalenv())
+  assign("tier_summary", lmi_joined |> dplyr::mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")) |> dplyr::group_by(income_tier) |> dplyr::summarize(counties = dplyr::n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)), envir = globalenv())
+  check_case("L2 bare laus_raw rejected on glimpse Q2", "02_Pulling_and_Joining_LMI_Data",
+             "laus_raw", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_raw))', FALSE)
+  check_case("L2 bare '' rejected on Q5", "02_Pulling_and_Joining_LMI_Data",
+             '""', 'lmi_all(lmi_called_fn("nzchar"), lmi_called_fn("Sys.getenv"), lmi_equiv_val(nzchar(Sys.getenv("CENSUS_API_KEY"))))', FALSE)
+  check_case("L2 reordered select() accepted on Q8", "02_Pulling_and_Joining_LMI_Data",
+             "acs_clean <- acs_raw |> select(median_income = estimate, GEOID)",
+             'lmi_var_equiv("acs_clean", acs_raw |> select(GEOID, median_income = estimate), ignore_col_order = TRUE)', TRUE)
+  check_case("L2 write.csv() rejected on Q12", "02_Pulling_and_Joining_LMI_Data",
+             "write.csv(tier_summary, out_file)",
+             'lmi_all(lmi_called_fn("write_csv"), lmi_file_created("out_file", "tier_summary"))', FALSE)
+  check_case("L2 unquoted fetch_laus_safe(OH) errors", "02_Pulling_and_Joining_LMI_Data",
+             "tryCatch({ fetch_laus_safe(OH); FALSE }, error = function(e) TRUE)",
+             "lmi_equiv_val(TRUE)", TRUE)
+
+  # Lesson 3 checks
+  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+  source("03_Reading_CSV_and_Excel_Files/initLesson.R", local = new.env(parent = globalenv()))
+  assign("qcew_raw", suppressMessages(readr::read_csv(csv_path, show_col_types = FALSE, progress = FALSE)), envir = globalenv())
+  check_case("L3 base read.csv() rejected on Q2", "03_Reading_CSV_and_Excel_Files",
+             "qcew_raw <- read.csv(csv_path)",
+             'lmi_all(lmi_called_fn("read_csv"), lmi_var_equiv("qcew_raw", read_csv(csv_path)))', FALSE)
+  check_case("L3 bare qcew_raw rejected on glimpse Q3", "03_Reading_CSV_and_Excel_Files",
+             "qcew_raw", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(qcew_raw))', FALSE)
+  check_case("L3 omitted col_types rejected on Q5", "03_Reading_CSV_and_Excel_Files",
+             'qcew_clean <- read_csv(csv_path, na = c("", "NA", "*"))',
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("\\\\bfips\\\\s*="), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
+  check_case("L3 wrong-case FIPS rejected on Q5", "03_Reading_CSV_and_Excel_Files",
+             'qcew_clean <- suppressWarnings(read_csv(csv_path, col_types = cols(FIPS = col_character()), na = c("", "NA", "*")))',
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("\\\\bfips\\\\s*="), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
+  check_case("L3 skip = 2 rejected on Q12", "03_Reading_CSV_and_Excel_Files",
+             'industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 2)',
+             'lmi_all(lmi_called_fn("read_excel"), lmi_expr_has("skip\\\\s*=\\\\s*3"), lmi_var_equiv("industry_clean", read_excel(excel_path, sheet = "Industry_Summary", skip = 3)))', FALSE)
+
+  # --- Verify .swc unpack compatibility if dist/lmi_swirl.swc exists ---
+  swc_path <- file.path("dist", "lmi_swirl.swc")
+  if (file.exists(swc_path) && requireNamespace("swirl", quietly = TRUE)) {
+    cat("\n=== Testing .swc archive ===\n")
+    tmp_dir <- tempfile("swc_check_")
+    dir.create(tmp_dir)
+    ok_swc <- tryCatch({
+      swirl:::unpack_course(swc_path, tmp_dir, force = TRUE)
+      TRUE
+    }, error = function(err) {
+      cat("  [FAIL] swirl:::unpack_course failed: ", conditionMessage(err), "\n", sep = "")
+      FALSE
+    })
+    unlink(tmp_dir, recursive = TRUE)
+    if (ok_swc) {
+      cat("  [PASS] dist/lmi_swirl.swc unpacked cleanly with swirl:::unpack_course()\n")
+    } else {
+      failures <- failures + 1L
+    }
+  }
+
   cat("\n=== Summary ===\n")
   if (failures > 0L) {
     stop("Validation failed with ", failures, " failure(s).")
   }
-  cat("All lessons and questions passed!\n")
+  cat("All lessons, regression checks, and .swc verification passed!\n")
 }
 
 run_tests()

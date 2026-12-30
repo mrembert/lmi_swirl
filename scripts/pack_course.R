@@ -1,6 +1,7 @@
 #!/usr/bin/env Rscript
-# Packages the course into dist/lmi_swirl.swc for offline installation via
-# swirl::install_course() on firewalled state agency machines.
+# Packages the course into dist/lmi_swirl.swc using the RDS format expected by
+# swirl::install_course() / swirl:::unpack_course() for offline installation on
+# firewalled state agency machines.
 
 manifest <- trimws(readLines("MANIFEST", warn = FALSE))
 manifest <- manifest[nzchar(manifest)]
@@ -10,22 +11,28 @@ dir.create("dist", showWarnings = FALSE, recursive = TRUE)
 out_swc <- file.path(normalizePath("dist", mustWork = TRUE), "lmi_swirl.swc")
 if (file.exists(out_swc)) file.remove(out_swc)
 
-stage_root <- tempfile("swirl_stage_")
-course_dir <- file.path(stage_root, "NASWA_LMI_Foundations")
-dir.create(course_dir, recursive = TRUE)
-
-file.copy("MANIFEST", file.path(course_dir, "MANIFEST"))
+course_files <- "MANIFEST"
 for (lesson in manifest) {
-  file.copy(lesson, course_dir, recursive = TRUE)
+  lesson_files <- list.files(lesson, recursive = TRUE, full.names = TRUE, include.dirs = FALSE)
+  course_files <- c(course_files, sort(lesson_files))
 }
 
-old_wd <- setwd(stage_root)
-on.exit(setwd(old_wd), add = TRUE)
+pack <- list(
+  name = "NASWA_LMI_Foundations",
+  files = lapply(course_files, function(fp) {
+    info <- file.info(fp)
+    list(
+      path = strsplit(fp, "/", fixed = TRUE)[[1]],
+      raw_file = readBin(fp, what = "raw", n = info$size),
+      endian = .Platform$endian
+    )
+  })
+)
 
-status <- utils::zip(zipfile = out_swc, files = "NASWA_LMI_Foundations", flags = "-r9Xq")
-if (status != 0L || !file.exists(out_swc)) {
-  stop("Failed to build .swc archive (zip exit status: ", status, ")")
+saveRDS(pack, file = out_swc)
+if (!file.exists(out_swc)) {
+  stop("Failed to build .swc archive: ", out_swc)
 }
 
 cat("Packaged offline swirl course archive:", out_swc,
-    "(", file.info(out_swc)$size, "bytes )\n")
+    "(", file.info(out_swc)$size, "bytes,", length(pack$files), "files )\n")

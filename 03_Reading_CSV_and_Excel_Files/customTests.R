@@ -21,22 +21,58 @@
   isTRUE(all.equal(a, b, tolerance = tol, check.attributes = TRUE))
 }
 
+.lmi_ref_env <- function() {
+  ref <- new.env(parent = globalenv())
+  csv_ref <- getOption("lmi_swirl.l3_csv_path")
+  excel_ref <- getOption("lmi_swirl.l3_excel_path")
+  if (!is.null(csv_ref)) ref$csv_path <- csv_ref
+  if (!is.null(excel_ref)) ref$excel_path <- excel_ref
+  ref
+}
+
+.lmi_eval_quiet <- function(expr) {
+  old_prog <- options(readr.show_progress = FALSE, readr.show_col_types = FALSE)
+  on.exit(options(old_prog), add = TRUE)
+  suppressMessages(suppressWarnings(eval(expr, envir = .lmi_ref_env())))
+}
+
+.lmi_assigned_var <- function(expr, var_name) {
+  if (!is.call(expr) || length(expr) < 3) return(FALSE)
+  op <- as.character(expr[[1]])
+  if (op %in% c("<-", "=", "<<-")) {
+    lhs <- expr[[2]]
+    if (is.symbol(lhs) && identical(as.character(lhs), var_name)) return(TRUE)
+    if (is.character(lhs) && identical(lhs, var_name)) return(TRUE)
+  }
+  FALSE
+}
+
 lmi_equiv_val <- function(expected_expr) {
   e <- get("e", parent.frame())
-  expected <- eval(substitute(expected_expr), envir = globalenv())
+  expected <- tryCatch(.lmi_eval_quiet(substitute(expected_expr)), error = function(err) NULL)
+  if (is.null(expected)) return(FALSE)
   .lmi_same(e$val, expected)
 }
 
 lmi_var_equiv <- function(var_name, expected_expr) {
+  e <- get("e", parent.frame())
+  if (!.lmi_assigned_var(e$expr, var_name)) {
+    return(FALSE)
+  }
   if (!exists(var_name, envir = globalenv(), inherits = FALSE)) {
     return(FALSE)
   }
   actual <- get(var_name, envir = globalenv(), inherits = FALSE)
-  expected <- eval(substitute(expected_expr), envir = globalenv())
+  expected <- tryCatch(.lmi_eval_quiet(substitute(expected_expr)), error = function(err) NULL)
+  if (is.null(expected)) return(FALSE)
   .lmi_same(actual, expected)
 }
 
 lmi_var_is_df <- function(var_name, required_cols = NULL) {
+  e <- get("e", parent.frame())
+  if (!.lmi_assigned_var(e$expr, var_name)) {
+    return(FALSE)
+  }
   if (!exists(var_name, envir = globalenv(), inherits = FALSE)) {
     return(FALSE)
   }
@@ -65,4 +101,15 @@ lmi_called_fn <- function(fn_name) {
   e <- get("e", parent.frame())
   expr_txt <- paste(deparse(e$expr), collapse = " ")
   grepl(paste0("\\b", fn_name, "\\s*\\("), expr_txt)
+}
+
+lmi_expr_has <- function(pattern) {
+  e <- get("e", parent.frame())
+  expr_txt <- paste(deparse(e$expr), collapse = " ")
+  grepl(pattern, expr_txt)
+}
+
+lmi_all <- function(...) {
+  checks <- list(...)
+  all(vapply(checks, isTRUE, logical(1)))
 }

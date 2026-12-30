@@ -42,6 +42,15 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
+# Clear stale lesson objects and temp output if restarting Lesson 2 in the same session
+for (.obj in c("laus_raw", "laus_clean", "acs_raw", "acs_clean", "lmi_joined", "tier_summary")) {
+  if (exists(.obj, envir = globalenv(), inherits = FALSE)) {
+    rm(list = .obj, envir = globalenv())
+  }
+}
+.out_file <- file.path(tempdir(), "county_lmi_summary.csv")
+if (file.exists(.out_file)) unlink(.out_file)
+
 .laus_fallback_path <- .find_lesson_file(
   "02_Pulling_and_Joining_LMI_Data",
   file.path("data", "laus_fallback.rds")
@@ -54,6 +63,10 @@ suppressPackageStartupMessages({
 # Hybrid LAUS helper: tries BLSloadR::get_laus() live when allow_live = TRUE,
 # falling back cleanly to the bundled offline snapshot if blocked or unavailable.
 fetch_laus_safe <- function(state = "OH", allow_live = FALSE) {
+  # Force evaluation so unquoted symbols like fetch_laus_safe(OH) fail clearly
+  if (!is.character(state) || length(state) != 1 || !nzchar(state)) {
+    stop("state must be a quoted 2-letter state abbreviation, e.g. \"OH\".", call. = FALSE)
+  }
   if (isTRUE(allow_live) && requireNamespace("BLSloadR", quietly = TRUE)) {
     res <- tryCatch(
       {
@@ -67,6 +80,7 @@ fetch_laus_safe <- function(state = "OH", allow_live = FALSE) {
           message("Live BLSloadR download succeeded (", nrow(df), " rows).")
           df
         } else {
+          message("Live BLSloadR returned 0 matching 2024 county rows. Using bundled offline snapshot.")
           NULL
         }
       },
@@ -79,7 +93,7 @@ fetch_laus_safe <- function(state = "OH", allow_live = FALSE) {
   } else if (isTRUE(allow_live)) {
     message("BLSloadR is not installed yet (install.packages(\"BLSloadR\")). Using bundled offline snapshot.")
   } else {
-    message("Loaded bundled LAUS snapshot (matches BLSloadR::get_laus(\"OH\") schema).")
+    message("Loaded bundled Ohio LAUS snapshot (matches BLSloadR::get_laus(\"OH\") column layout).")
   }
   readRDS(.laus_fallback_path)
 }
@@ -87,6 +101,9 @@ fetch_laus_safe <- function(state = "OH", allow_live = FALSE) {
 # Hybrid ACS helper: tries tidycensus::get_acs() live when allow_live = TRUE and
 # a Census API key is configured; otherwise falls back to the bundled snapshot.
 fetch_acs_safe <- function(state = "OH", allow_live = FALSE) {
+  if (!is.character(state) || length(state) != 1 || !nzchar(state)) {
+    stop("state must be a quoted 2-letter state abbreviation, e.g. \"OH\".", call. = FALSE)
+  }
   has_key <- nzchar(Sys.getenv("CENSUS_API_KEY"))
   if (isTRUE(allow_live) && has_key && requireNamespace("tidycensus", quietly = TRUE)) {
     res <- tryCatch(
@@ -98,8 +115,14 @@ fetch_acs_safe <- function(state = "OH", allow_live = FALSE) {
           variables = "B19013_001",
           year = 2023
         )
-        message("Live tidycensus download succeeded (", nrow(df), " counties).")
-        tibble::as_tibble(df)
+        df <- tibble::as_tibble(df)
+        if (nrow(df) > 0) {
+          message("Live tidycensus download succeeded (", nrow(df), " counties).")
+          df
+        } else {
+          message("Live Census API returned 0 rows. Using bundled offline snapshot.")
+          NULL
+        }
       },
       error = function(e) {
         message("Live Census API unavailable (", conditionMessage(e), "). Using bundled offline snapshot.")
@@ -114,11 +137,15 @@ fetch_acs_safe <- function(state = "OH", allow_live = FALSE) {
       message("No CENSUS_API_KEY found. Register a free key at https://api.census.gov/data/key_signup.html and run tidycensus::census_api_key(\"YOUR_KEY\", install = TRUE). Using bundled offline snapshot.")
     }
   } else {
-    message("Loaded bundled ACS snapshot (matches tidycensus::get_acs() schema).")
+    message("Loaded bundled Ohio ACS snapshot (matches tidycensus::get_acs() column layout).")
   }
   readRDS(.acs_fallback_path)
 }
 
+options(
+  lmi_swirl.l2_out_file = .out_file
+)
 assign("fetch_laus_safe", fetch_laus_safe, envir = globalenv())
 assign("fetch_acs_safe", fetch_acs_safe, envir = globalenv())
-assign("out_file", file.path(tempdir(), "county_lmi_summary.csv"), envir = globalenv())
+assign("out_file", .out_file, envir = globalenv())
+rm(.out_file, .obj)

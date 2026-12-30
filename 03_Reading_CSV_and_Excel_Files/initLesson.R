@@ -44,15 +44,28 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-csv_path <- .find_lesson_file(
+# Clear stale lesson objects if the learner restarts Lesson 3 in the same session
+for (.obj in c("qcew_raw", "qcew_clean", "county_xl", "industry_clean")) {
+  if (exists(.obj, envir = globalenv(), inherits = FALSE)) {
+    rm(list = .obj, envir = globalenv())
+  }
+}
+
+# Use distinct temporary names so rm() never deletes globalenv() bindings
+# even if initLesson.R is sourced with local = FALSE.
+.csv_tmp <- .find_lesson_file(
   "03_Reading_CSV_and_Excel_Files",
   file.path("data", "county_qcew_sample.csv")
 )
-excel_path <- .find_lesson_file(
+.excel_tmp <- .find_lesson_file(
   "03_Reading_CSV_and_Excel_Files",
   file.path("data", "lmi_workbook.xlsx")
 )
 
-assign("csv_path", csv_path, envir = globalenv())
-assign("excel_path", excel_path, envir = globalenv())
-rm(csv_path, excel_path)
+options(
+  lmi_swirl.l3_csv_path = .csv_tmp,
+  lmi_swirl.l3_excel_path = .excel_tmp
+)
+assign("csv_path", .csv_tmp, envir = globalenv())
+assign("excel_path", .excel_tmp, envir = globalenv())
+rm(.csv_tmp, .excel_tmp, .obj)
