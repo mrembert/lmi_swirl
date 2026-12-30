@@ -37,23 +37,23 @@ install_course()   # Select the downloaded lmi_swirl.swc file when prompted
 swirl()
 ```
 
-> **Note on network & API keys:** Core exercises run cleanly offline using bundled county LAUS and ACS snapshots. In Lesson 2, live calls to `BLSloadR::get_laus()` and `tidycensus::get_acs()` are demonstrated with automatic fallback to bundled data if your agency network blocks external downloads or you have not yet configured a free Census API key (`tidycensus::census_api_key("YOUR_KEY", install = TRUE)`).
+> **Note on network & API keys:** Core exercises run cleanly offline using bundled county LAUS and ACS snapshots. In Lesson 3, live calls to `BLSloadR::get_laus()` and `tidycensus::get_acs()` are demonstrated with automatic fallback to bundled data if your agency network blocks external downloads or you have not yet configured a free Census API key (`tidycensus::census_api_key("YOUR_KEY", install = TRUE)`).
 
 ## Prototype Lessons (Ready for Cochair Testing)
 
 | Lesson | Folder | Focus | Est. Time |
 | --- | --- | --- | --- |
 | **1** | `01_R_Basics_and_First_ETL` | R objects (`<-`), `glimpse()`, native pipe `|>`, `filter()`, `select()`, `mutate()`, `arrange()` on bundled county LAUS data | 20–30 min |
-| **2** | `02_Pulling_and_Joining_LMI_Data` | `BLSloadR::get_laus()`, `tidycensus::get_acs()`, 5-digit county FIPS extraction, `left_join()`, `group_by()` + `summarize()`, `write_csv()` | 20–30 min |
-| **3** | `03_Reading_CSV_and_Excel_Files` | `readr::read_csv()` (`col_types` for FIPS leading zeros, `na` for suppressed `"*"` values), `readxl::excel_sheets()`, `read_excel()` (`sheet`, `skip`) | 20–30 min |
+| **2** | `02_Reading_CSV_and_Excel_Files` | `readr::read_csv()` (`col_types` for FIPS leading zeros, `na` for suppressed `"*"` and blank values), `readxl::excel_sheets()`, `read_excel()` (`sheet`, `skip`) | 20–30 min |
+| **3** | `03_Pulling_and_Joining_LMI_Data` | `BLSloadR::get_laus()`, `tidycensus::get_acs()`, 5-digit county FIPS extraction, `left_join()`, `group_by()` + `summarize()`, `write_csv()` | 20–30 min |
 
 *Note: All answer tests accept both the modern native pipe `|>` and the classic `magrittr` pipe `%>%`.*
 
 ## Planned Full Curriculum (7 Lessons)
 
 1. **R Basics & First Tidyverse ETL** *(Prototype — included)*
-2. **Pulling & Joining Public LMI Data (`BLSloadR` + `tidycensus`)** *(Prototype — included)*
-3. **Reading CSV and Excel Files (`readr` + `readxl`)** *(Prototype — included)*
+2. **Reading CSV and Excel Files (`readr` + `readxl`)** *(Prototype — included)*
+3. **Pulling & Joining Public LMI Data (`BLSloadR` + `tidycensus`)** *(Prototype — included)*
 4. **Reshaping & Cleaning Messy LMI Tables (`tidyr` & `stringr`)**
 5. **Multi-Program BLS Extraction (`get_ces()`, `get_oews()`, `get_qcew()`)**
 6. **Visualizing Labor Market Trends with `ggplot2`**

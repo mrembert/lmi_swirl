@@ -23,8 +23,8 @@
 
 .lmi_ref_env <- function() {
   ref <- new.env(parent = globalenv())
-  csv_ref <- getOption("lmi_swirl.l3_csv_path")
-  excel_ref <- getOption("lmi_swirl.l3_excel_path")
+  csv_ref <- getOption("lmi_swirl.l2_csv_path")
+  excel_ref <- getOption("lmi_swirl.l2_excel_path")
   if (!is.null(csv_ref)) ref$csv_path <- csv_ref
   if (!is.null(excel_ref)) ref$excel_path <- excel_ref
   ref

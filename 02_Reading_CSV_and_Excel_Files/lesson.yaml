@@ -4,11 +4,11 @@
   Author: NASWA R User Group
   Type: Standard
   Organization: NASWA R User Group
-  Version: 0.3.0
+  Version: 0.4.0
 
 - Class: text
   Output: >-
-    Welcome to Lesson 3: Reading CSV and Excel Files!
+    Welcome to Lesson 2: Reading CSV and Excel Files!
     In day-to-day LMI work, much of your data arrives as local .csv or .xlsx
     downloads rather than from an API. In the next 20-30 minutes, you will
     import both formats cleanly using readr and readxl—and avoid two classic
@@ -22,6 +22,8 @@
         waiting—press the Up Arrow to edit your command and try again.
       - Check any function's help page anytime with ?function_name (for
         example, ?read_csv or ?read_excel) without losing your place.
+      - Need to check column names or explore freely mid-lesson? Type play() to
+        pause swirl (e.g., run names(qcew_raw)), then type nxt() to resume.
       - Both readr and readxl are installed with the tidyverse: readr is loaded
         automatically by library(tidyverse), while readxl needs its own
         library(readxl) line in your scripts. Both are already loaded here.
@@ -59,9 +61,11 @@
 
 - Class: mult_question
   Output: >-
-    Look closely at the column types in qcew_raw. Modern read_csv() kept fips
-    as <chr> ("01001", with leading zeros intact—unlike Excel or base R's
-    read.csv(), which strip leading zeros!). What happened to avg_weekly_wage?
+    Look closely at the column types in qcew_raw. Here, modern read_csv() kept
+    fips as <chr> only because row 1 starts with a leading zero ("01001")—in an
+    Ohio-only file starting with "39049", it would guess numbers (and Excel or
+    base R's read.csv() always strip leading zeros!). What happened to
+    avg_weekly_wage?
   AnswerChoices: 'avg_weekly_wage became <chr> text because of "*" suppression markers;avg_weekly_wage became <dbl> numbers with NA for "*";avg_weekly_wage was dropped automatically;The header row was skipped'
   CorrectAnswer: 'avg_weekly_wage became <chr> text because of "*" suppression markers'
   AnswerTests: omnitest(correctVal = 'avg_weekly_wage became <chr> text because of "*" suppression markers')
@@ -71,8 +75,7 @@
   Output: |
     Those are the two classic CSV rules to enforce defensively in LMI scripts:
       1. Force FIPS codes to stay text (<chr>) even if a file's first 1,000 rows
-         happen to look numeric (where read_csv() guesses numbers and Excel or
-         base R's read.csv() drops leading zeros):
+         happen to look numeric (such as states 10-56):
 
            col_types = cols(fips = col_character())
 
@@ -83,24 +86,19 @@
 
            na = c("", "NA", "*")
 
-         The c() function combines multiple text values into a list. We keep
-         "" and "NA" alongside "*" so blanks are still treated as missing.
+         The c() function combines multiple values together into a vector. We
+         keep "" and "NA" alongside "*" so blank cells and literal "NA" values
+         (like Meigs County here) are still treated as missing.
 
 - Class: cmd_question
-  Output: |
-    Re-import csv_path into qcew_clean with both defensive options applied:
-
-      qcew_clean <- read_csv(
-        csv_path,
-        col_types = cols(fips = col_character()),
-        na = c("", "NA", "*")
-      )
-
-    (You can type it all on one line in the console.)
+  Output: >-
+    Re-import csv_path into qcew_clean using read_csv(), passing both
+    col_types = cols(fips = col_character()) and na = c("", "NA", "*") as
+    additional arguments after csv_path (all on one line).
   CorrectAnswer: >-
     qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))
   AnswerTests: >-
-    lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\s*="), lmi_expr_has("\\bfips\\s*="), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))
+    lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\s*="), lmi_expr_has("(\\bfips\\s*=|col_types\\s*=\\s*[\"']c)"), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))
   Hint: >-
     Watch lowercase fips and argument names (col_types and na):
     qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))
@@ -109,7 +107,7 @@
   Output: >-
     Inspect qcew_clean with glimpse(qcew_clean) to verify that fips is <chr>
     (with "01001" intact) and avg_weekly_wage is now <dbl> (numeric/decimal,
-    with NA for the two suppressed counties).
+    with NA for both "*" suppressed counties and the literal "NA" row).
   CorrectAnswer: glimpse(qcew_clean)
   AnswerTests: lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(qcew_clean))
   Hint: Type glimpse(qcew_clean) (no quotes around qcew_clean) and press Enter.
@@ -185,6 +183,15 @@
 
 - Class: cmd_question
   Output: >-
+    Always verify after fixing an import! Inspect industry_clean with
+    glimpse(industry_clean) to confirm the column names and that
+    avg_weekly_wage is now numeric (<dbl>).
+  CorrectAnswer: glimpse(industry_clean)
+  AnswerTests: lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(industry_clean))
+  Hint: Type glimpse(industry_clean) (no quotes around industry_clean) and press Enter.
+
+- Class: cmd_question
+  Output: >-
     Mini-challenge! Combine your new Excel import with the dplyr skills from
     Lesson 1. Pipe industry_clean into arrange(desc(avg_weekly_wage)) and then
     head(3) to find the top 3 highest-paying sectors.
@@ -208,3 +215,7 @@
         into tidy lowercase snake_case (words_joined_by_underscores).
       - writexl::write_xlsx(df, "output.xlsx") exports clean tables back to
         Excel.
+
+    In Lesson 3, you will pull public BLS LAUS and Census ACS data with
+    BLSloadR and tidycensus, standardize 5-digit county FIPS codes, join them
+    with left_join(), summarize by income tier, and export a clean CSV.

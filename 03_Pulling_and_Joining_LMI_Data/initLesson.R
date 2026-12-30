@@ -42,8 +42,8 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-# Clear stale lesson objects and temp output if restarting Lesson 2 in the same session
-for (.obj in c("laus_raw", "laus_clean", "acs_raw", "acs_clean", "lmi_joined", "tier_summary")) {
+# Clear stale lesson objects and temp output if restarting Lesson 3 in the same session
+for (.obj in c("laus_raw", "laus_dec", "laus_clean", "acs_raw", "acs_clean", "lmi_joined", "lmi_tiered", "tier_summary")) {
   if (exists(.obj, envir = globalenv(), inherits = FALSE)) {
     rm(list = .obj, envir = globalenv())
   }
@@ -52,13 +52,16 @@ for (.obj in c("laus_raw", "laus_clean", "acs_raw", "acs_clean", "lmi_joined", "
 if (file.exists(.out_file)) unlink(.out_file)
 
 .laus_fallback_path <- .find_lesson_file(
-  "02_Pulling_and_Joining_LMI_Data",
+  "03_Pulling_and_Joining_LMI_Data",
   file.path("data", "laus_fallback.rds")
 )
 .acs_fallback_path <- .find_lesson_file(
-  "02_Pulling_and_Joining_LMI_Data",
+  "03_Pulling_and_Joining_LMI_Data",
   file.path("data", "acs_fallback.rds")
 )
+
+.laus_fallback_data <- readRDS(.laus_fallback_path)
+.acs_fallback_data <- readRDS(.acs_fallback_path)
 
 # Hybrid LAUS helper: tries BLSloadR::get_laus() live when allow_live = TRUE,
 # falling back cleanly to the bundled offline snapshot if blocked or unavailable.
@@ -89,13 +92,18 @@ fetch_laus_safe <- function(state = "OH", allow_live = FALSE) {
         NULL
       }
     )
-    if (!is.null(res)) return(res)
+    if (!is.null(res)) {
+      options(lmi_swirl.l3_laus_ref = res)
+      return(res)
+    }
   } else if (isTRUE(allow_live)) {
     message("BLSloadR is not installed yet (install.packages(\"BLSloadR\")). Using bundled offline snapshot.")
   } else {
     message("Loaded bundled Ohio LAUS snapshot (matches BLSloadR::get_laus(\"OH\") column layout).")
   }
-  readRDS(.laus_fallback_path)
+  out <- readRDS(.laus_fallback_path)
+  options(lmi_swirl.l3_laus_ref = out)
+  out
 }
 
 # Hybrid ACS helper: tries tidycensus::get_acs() live when allow_live = TRUE and
@@ -129,7 +137,10 @@ fetch_acs_safe <- function(state = "OH", allow_live = FALSE) {
         NULL
       }
     )
-    if (!is.null(res)) return(res)
+    if (!is.null(res)) {
+      options(lmi_swirl.l3_acs_ref = res)
+      return(res)
+    }
   } else if (isTRUE(allow_live)) {
     if (!requireNamespace("tidycensus", quietly = TRUE)) {
       message("tidycensus is not installed yet (install.packages(\"tidycensus\")). Using bundled offline snapshot.")
@@ -139,13 +150,17 @@ fetch_acs_safe <- function(state = "OH", allow_live = FALSE) {
   } else {
     message("Loaded bundled Ohio ACS snapshot (matches tidycensus::get_acs() column layout).")
   }
-  readRDS(.acs_fallback_path)
+  out <- readRDS(.acs_fallback_path)
+  options(lmi_swirl.l3_acs_ref = out)
+  out
 }
 
 options(
-  lmi_swirl.l2_out_file = .out_file
+  lmi_swirl.l3_out_file = .out_file,
+  lmi_swirl.l3_laus_ref = .laus_fallback_data,
+  lmi_swirl.l3_acs_ref = .acs_fallback_data
 )
 assign("fetch_laus_safe", fetch_laus_safe, envir = globalenv())
 assign("fetch_acs_safe", fetch_acs_safe, envir = globalenv())
 assign("out_file", .out_file, envir = globalenv())
-rm(.out_file, .obj)
+rm(.out_file, .obj, .laus_fallback_data, .acs_fallback_data)

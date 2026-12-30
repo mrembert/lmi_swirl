@@ -4,20 +4,21 @@
   Author: NASWA R User Group
   Type: Standard
   Organization: NASWA R User Group
-  Version: 0.3.0
+  Version: 0.4.0
 
 - Class: text
   Output: >-
     Welcome to Lesson 1 of the NASWA R User Group LMI Foundations course!
     In the next 20-30 minutes, you will learn how basic R syntax works and run
-    your first tidyverse ETL workflow (load data, filter/calculate/sort it, and
-    inspect a clean result) on county-level Local Area Unemployment Statistics
-    (LAUS) data. The tidyverse is a popular collection of R packages designed for
+    your first tidyverse Extract-Transform-Load (ETL) workflow (extract/load
+    data, transform it by filtering, calculating, and sorting, and inspect a
+    clean result) on county-level Local Area Unemployment Statistics (LAUS)
+    data. The tidyverse is a popular collection of R packages designed for
     working with tables of data.
 
 - Class: text
   Output: |
-    Two quick tips before we start:
+    Three quick tips before we start:
       1. Whenever you see "...", press Enter to continue. You can also type
          skip() to move past a question, or bye() to save your progress and
          exit.
@@ -36,26 +37,26 @@
 
       object_name <- value
 
-    Note that R is case-sensitive (unemp_rate and Unemp_Rate are different
+    Note that R is case-sensitive (county_ur and County_UR are different
     names), spelling must be exact, and numbers never use commas or "$"
     (write 4200, not 4,200).
 
 - Class: cmd_question
   Output: >-
     Suppose a county has 4,200 unemployed residents and a labor force of 100,000.
-    Assign 4200 / 100000 to an object named unemp_rate.
-  CorrectAnswer: unemp_rate <- 4200 / 100000
-  AnswerTests: lmi_var_equiv("unemp_rate", 4200 / 100000)
-  Hint: 'Use <- (no space between < and -) and no commas in numbers: unemp_rate <- 4200 / 100000'
+    Assign 4200 / 100000 to an object named county_ur.
+  CorrectAnswer: county_ur <- 4200 / 100000
+  AnswerTests: lmi_var_equiv("county_ur", 4200 / 100000)
+  Hint: 'Use <- (no space between < and -) and no commas in numbers: county_ur <- 4200 / 100000'
 
 - Class: cmd_question
   Output: >-
     Creating an object with <- saves it quietly without printing it. To view
-    what is inside an object, just type its name. Type unemp_rate and press
+    what is inside an object, just type its name. Type county_ur and press
     Enter.
-  CorrectAnswer: unemp_rate
-  AnswerTests: lmi_all(lmi_equiv_val(0.042), lmi_uses_var("unemp_rate"))
-  Hint: Just type unemp_rate (exact spelling, lowercase, no quotes) and press Enter.
+  CorrectAnswer: county_ur
+  AnswerTests: lmi_all(lmi_equiv_val(0.042), lmi_uses_var("county_ur"))
+  Hint: Just type county_ur (exact spelling, lowercase, no quotes) and press Enter.
 
 - Class: text
   Output: |
@@ -196,12 +197,19 @@
   AnswerTests: lmi_equiv_val(laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1)))
   Hint: 'Use a single = after unemp_pct: laus_sample |> mutate(unemp_pct = round(unemployment_rate * 100, 1))'
 
+- Class: mult_question
+  Output: >-
+    Quick check: after running laus_sample |> mutate(unemp_pct = ...), does
+    the laus_sample object in R's memory now contain the new unemp_pct column?
+  AnswerChoices: 'No—piped commands only print results unless you save them with <-;Yes—mutate() automatically overwrites laus_sample;Only if you also run glimpse();Only for the first 10 rows'
+  CorrectAnswer: 'No—piped commands only print results unless you save them with <-'
+  AnswerTests: omnitest(correctVal = 'No—piped commands only print results unless you save them with <-')
+  Hint: Without <- at the start of the command, R prints the result to the console and leaves laus_sample unchanged.
+
 - Class: text
   Output: |
-    So far, our piped commands have only printed results to the R console (the
-    text window where you type commands)—they have not changed laus_sample. To
-    save a cleaned table for later steps, put an object name and <- at the
-    very beginning of the pipeline:
+    Exactly right! To save a cleaned table for later steps, put an object name
+    and <- at the very beginning of the pipeline:
 
       new_table <- laus_sample |> filter(...)
 
@@ -225,7 +233,23 @@
     piping dec_laus into arrange(desc(unemployment_rate)).
   CorrectAnswer: dec_laus |> arrange(desc(unemployment_rate))
   AnswerTests: lmi_equiv_val(dec_laus |> arrange(desc(unemployment_rate)))
-  Hint: 'Use the column name unemployment_rate (not the unemp_rate object): dec_laus |> arrange(desc(unemployment_rate))'
+  Hint: 'Type dec_laus |> arrange(desc(unemployment_rate)) and press Enter.'
+
+- Class: text
+  Output: >-
+    Now let's chain two dplyr verbs together using two |> pipes. Each |> takes
+    the result of the step on its left and hands it directly to the next step
+    on its right.
+
+- Class: cmd_question
+  Output: >-
+    Start with dec_laus, pipe it into mutate(unemp_pct = round(unemployment_rate * 100, 1)),
+    and then pipe that result into arrange(desc(unemp_pct)).
+  CorrectAnswer: dec_laus |> mutate(unemp_pct = round(unemployment_rate * 100, 1)) |> arrange(desc(unemp_pct))
+  AnswerTests: lmi_all(lmi_called_fn("mutate"), lmi_called_fn("arrange"), lmi_equiv_val(dec_laus |> mutate(unemp_pct = round(unemployment_rate * 100, 1)) |> arrange(desc(unemp_pct))))
+  Hint: >-
+    Chain both verbs with |>:
+    dec_laus |> mutate(unemp_pct = round(unemployment_rate * 100, 1)) |> arrange(desc(unemp_pct))
 
 - Class: cmd_question
   Output: >-
@@ -235,8 +259,9 @@
     unemployment_rate, arrange() by desc(unemployment_rate), and keep the top 5
     rows with head(5).
   CorrectAnswer: laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5)
-  AnswerTests: lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5), ignore_col_order = TRUE)
+  AnswerTests: lmi_all(lmi_called_fn("filter"), lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5), ignore_col_order = TRUE))
   Hint: >-
+    Start from laus_sample (including filter()):
     laus_sample |> filter(period == "M12") |>
     select(area_name, labor_force, unemployment_rate) |>
     arrange(desc(unemployment_rate)) |> head(5)
@@ -245,6 +270,6 @@
   Output: >-
     Great work! You just learned core R syntax (objects, quotes, ==, ?help, and
     the |> pipe) and completed your first tidyverse ETL pipeline using
-    filter(), select(), mutate(), and arrange(). In Lesson 2, you will pull
-    public LAUS and ACS data with BLSloadR and tidycensus, join them on 5-digit
-    county FIPS codes, summarize by income tier, and export a clean CSV.
+    filter(), select(), mutate(), and arrange(). In Lesson 2, you will learn
+    how to import local CSV and multi-sheet Excel files safely while preserving
+    FIPS leading zeros, handling suppressed "*" values, and skipping title rows.

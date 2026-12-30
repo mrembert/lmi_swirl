@@ -1,0 +1,273 @@
+- Class: meta
+  Course: NASWA LMI Foundations
+  Lesson: Pulling and Joining Public LMI Data
+  Author: NASWA R User Group
+  Type: Standard
+  Organization: NASWA R User Group
+  Version: 0.4.0
+
+- Class: text
+  Output: >-
+    Welcome to Lesson 3: Pulling and Joining Public LMI Data!
+    In this lesson (20-30 minutes), you will combine two major public LMI data
+    sources—BLS LAUS county unemployment and Census ACS median household
+    income—standardize 5-digit county FIPS codes, join them with left_join(),
+    summarize by income tier, and export a clean CSV.
+
+- Class: text
+  Output: |
+    Quick reminders:
+      - If R prints an error (such as a spelling typo or missing quotes), swirl
+        is still waiting—just press the Up Arrow to edit your command and retry.
+      - Check any function's documentation anytime with ?function_name
+        (for example, ?left_join or ?dplyr::summarize) without losing your place.
+      - Type play() to pause swirl and explore objects freely (like
+        names(lmi_joined)), then type nxt() to resume. Type skip() to move past
+        a question, or bye() to save and exit.
+
+- Class: text
+  Output: |
+    In real agency scripts, you pull BLS LAUS flat files directly with:
+
+      BLSloadR::get_laus(geography = "OH")
+
+    Notice the double colon (::)—it means "use the get_laus() function from the
+    BLSloadR package." Because some state laptops sit behind firewalls, this
+    lesson provides fetch_laus_safe(), which returns the exact same BLSloadR
+    columns offline (and can try a live download with allow_live = TRUE).
+
+- Class: cmd_question
+  Output: >-
+    Use fetch_laus_safe() to load the Ohio ("OH") county LAUS data into a new
+    object named laus_raw.
+  CorrectAnswer: laus_raw <- fetch_laus_safe("OH")
+  AnswerTests: lmi_var_is_df("laus_raw", c("series_id", "period", "value", "area_code", "area_text", "measure_text"))
+  Hint: 'Include quotes around "OH" and assign to laus_raw: laus_raw <- fetch_laus_safe("OH")'
+
+- Class: cmd_question
+  Output: >-
+    Inspect laus_raw with glimpse(laus_raw) to see the columns and layout
+    returned by BLSloadR::get_laus().
+  CorrectAnswer: glimpse(laus_raw)
+  AnswerTests: lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_raw))
+  Hint: Type glimpse(laus_raw) (no quotes around laus_raw) and press Enter.
+
+- Class: text
+  Output: >-
+    Look at the output from glimpse(laus_raw). Notice that BLS LAUS data
+    arrives in "long format": both "unemployment rate" and "labor force" are
+    stacked together in the same value column (identified by measure_text)
+    across months M10, M11, and M12. That means we must filter by BOTH period
+    and measure_text before analyzing!
+
+- Class: mult_question
+  Output: >-
+    Look at the area_code column in laus_raw (for example, "CN3904900000000").
+    Where is the 5-digit county FIPS code ("39049") located inside area_code?
+  AnswerChoices: Characters 3 through 7;Characters 1 through 5;Characters 2 through 6;Characters 6 through 10
+  CorrectAnswer: Characters 3 through 7
+  AnswerTests: omnitest(correctVal = 'Characters 3 through 7')
+  Hint: 'Count the characters in "CN3904900000000": C(1), N(2), 3(3), 9(4), 0(5), 4(6), 9(7).'
+
+- Class: text
+  Output: |
+    To extract a slice of text from a character column in R, use
+    substr(column, start, stop)—just like Excel's MID() function. For example,
+    to extract just the 2-digit state FIPS code (characters 3 through 4):
+
+      data |> mutate(state_fips = substr(area_code, 3, 4))
+
+    Using substr() keeps the result as character text (<chr>), preserving
+    leading zeros for states 01-09.
+
+- Class: cmd_question
+  Output: >-
+    Let's clean laus_raw in two steps. First, start with laus_raw, filter() to
+    period == "M12" and measure_text == "unemployment rate", pipe into mutate()
+    to create county_fips = substr(area_code, 3, 7), and save the result to
+    laus_dec.
+  CorrectAnswer: laus_dec <- laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7))
+  AnswerTests: lmi_var_equiv("laus_dec", laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)))
+  Hint: >-
+    Watch case ("M12", "unemployment rate") and separate filter conditions with a comma:
+    laus_dec <- laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7))
+
+- Class: text
+  Output: |
+    Next, remember that select() can rename a column at the same time using
+    new_name = old_name. For example:
+
+      data |> select(id, label, rate = raw_val)
+
+- Class: cmd_question
+  Output: >-
+    Pipe laus_dec into select() to keep county_fips, area_text, and rename
+    value to unemp_rate (unemp_rate = value). Save the result to laus_clean.
+  CorrectAnswer: laus_clean <- laus_dec |> select(county_fips, area_text, unemp_rate = value)
+  AnswerTests: lmi_var_equiv("laus_clean", laus_dec |> select(county_fips, area_text, unemp_rate = value), ignore_col_order = TRUE)
+  Hint: 'Remember new_name = old_name: laus_clean <- laus_dec |> select(county_fips, area_text, unemp_rate = value)'
+
+- Class: text
+  Output: |
+    Next, let's bring in county median household income (Census ACS table
+    variable B19013_001, 2023 5-year estimate) using tidycensus. In your own
+    scripts, you register a free Census API key once with:
+
+      tidycensus::census_api_key("YOUR_KEY", install = TRUE)
+
+    and pull county data with:
+
+      tidycensus::get_acs(geography = "county", state = "OH",
+                          variables = "B19013_001", year = 2023)
+
+    (Tip: in your own scripts, you can check whether a key is saved without
+    printing the secret by running nzchar(Sys.getenv("CENSUS_API_KEY")). ACS
+    5-year estimates lag about a year behind monthly LAUS data.)
+
+- Class: cmd_question
+  Output: >-
+    Load the Ohio ("OH") county ACS median income table into acs_raw using our
+    offline-safe helper fetch_acs_safe().
+  CorrectAnswer: acs_raw <- fetch_acs_safe("OH")
+  AnswerTests: lmi_var_is_df("acs_raw", c("GEOID", "NAME", "variable", "estimate", "moe"))
+  Hint: 'Include quotes around "OH" and assign to acs_raw: acs_raw <- fetch_acs_safe("OH")'
+
+- Class: cmd_question
+  Output: >-
+    Inspect the first 6 rows of acs_raw as a compact table using head(acs_raw).
+    Its columns are GEOID (5-digit FIPS), NAME, variable, estimate, and moe
+    (margin of error).
+  CorrectAnswer: head(acs_raw)
+  AnswerTests: lmi_equiv_val(head(acs_raw))
+  Hint: Type head(acs_raw) and press Enter.
+
+- Class: cmd_question
+  Output: >-
+    Pipe acs_raw into select() to keep GEOID and rename estimate to
+    median_income (remember: new_name = old_name). Save the result to
+    acs_clean.
+  CorrectAnswer: acs_clean <- acs_raw |> select(GEOID, median_income = estimate)
+  AnswerTests: lmi_var_equiv("acs_clean", acs_raw |> select(GEOID, median_income = estimate), ignore_col_order = TRUE)
+  Hint: 'Check uppercase GEOID and rename order (median_income = estimate): acs_clean <- acs_raw |> select(GEOID, median_income = estimate)'
+
+- Class: text
+  Output: |
+    Now let's combine laus_clean and acs_clean using left_join()—think of it
+    like Excel's XLOOKUP or VLOOKUP, keeping every row from the left table and
+    attaching matching columns from the right table.
+
+    When the join key has different column names in the two tables, pass a
+    named vector with c() (which you used in Lesson 2):
+
+      left_table |> left_join(right_table, by = c("left_key" = "right_key"))
+
+- Class: cmd_question
+  Output: >-
+    Join laus_clean (left) with acs_clean (right) using left_join(), matching
+    "county_fips" to "GEOID", and save the combined table to lmi_joined.
+  CorrectAnswer: lmi_joined <- laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID"))
+  AnswerTests: lmi_var_equiv("lmi_joined", laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID")))
+  Hint: 'Use single = inside c() with quotes: lmi_joined <- laus_clean |> left_join(acs_clean, by = c("county_fips" = "GEOID"))'
+
+- Class: cmd_question
+  Output: >-
+    Always inspect right after a join! Run glimpse(lmi_joined) to confirm you
+    still have 20 counties and that median_income attached cleanly without NA
+    values.
+  CorrectAnswer: glimpse(lmi_joined)
+  AnswerTests: lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(lmi_joined))
+  Hint: Type glimpse(lmi_joined) (no quotes around lmi_joined) and press Enter.
+
+- Class: mult_question
+  Output: >-
+    Suppose one county in laus_clean had no matching GEOID in acs_clean. What
+    would left_join(laus_clean, acs_clean, ...) do with that county?
+  AnswerChoices: Keep the county row from laus_clean and fill median_income with NA;Drop the county row from the result;Stop with an error;Replace median_income with 0
+  CorrectAnswer: Keep the county row from laus_clean and fill median_income with NA
+  AnswerTests: omnitest(correctVal = 'Keep the county row from laus_clean and fill median_income with NA')
+  Hint: left_join() always keeps all rows from the left table and puts NA where the right table has no match.
+
+- Class: text
+  Output: |
+    Next, let's label counties by income tier using ifelse() inside mutate().
+    Just like Excel's IF() function, ifelse() takes three arguments:
+
+      ifelse(condition, value_if_true, value_if_false)
+
+    For example, to label counties by labor force size:
+
+      data |> mutate(size = ifelse(labor_force >= 100000, "Large", "Small"))
+
+    (Remember: no "$" or commas in numbers—write 70000, not $70,000!)
+
+- Class: cmd_question
+  Output: >-
+    Pipe lmi_joined into mutate() to create a new column named income_tier
+    using ifelse(): counties with median_income >= 70000 should be labeled
+    "Higher Income", and all others "Lower Income". Save the result to
+    lmi_tiered.
+  CorrectAnswer: lmi_tiered <- lmi_joined |> mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income"))
+  AnswerTests: lmi_var_equiv("lmi_tiered", lmi_joined |> mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")))
+  Hint: 'No "$" or commas in 70000 and exact text labels: lmi_tiered <- lmi_joined |> mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income"))'
+
+- Class: text
+  Output: |
+    Now let's summarize by group using two new dplyr verbs that work together
+    like an Excel PivotTable:
+      - group_by(category) splits your table into groups behind the scenes.
+      - summarize(...) collapses each group down to one summary row using
+        functions like n() for row count and mean(..., na.rm = TRUE) for the
+        average (na.rm = TRUE ignores missing NA values instead of returning NA).
+
+    For example:
+
+      data |> group_by(region) |> summarize(n_rows = n(), avg_val = mean(rate, na.rm = TRUE))
+
+- Class: cmd_question
+  Output: >-
+    Pipe lmi_tiered into group_by(income_tier) and then summarize() to compute
+    counties = n() and avg_unemp = mean(unemp_rate, na.rm = TRUE). Save the
+    summary table to tier_summary.
+  CorrectAnswer: tier_summary <- lmi_tiered |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE))
+  AnswerTests: lmi_var_equiv("tier_summary", lmi_tiered |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)), ignore_col_order = TRUE)
+  Hint: >-
+    Pipe group_by() into summarize():
+    tier_summary <- lmi_tiered |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE))
+
+- Class: cmd_question
+  Output: >-
+    Print tier_summary to see how average unemployment compares between higher-
+    and lower-income counties.
+  CorrectAnswer: tier_summary
+  AnswerTests: lmi_equiv_val(tier_summary)
+  Hint: Just type tier_summary and press Enter.
+
+- Class: text
+  Output: |
+    Finally, let's complete the "Load" (export/save) step of Extract-Transform-
+    Load (ETL) by saving our summary table to a CSV file with readr's
+    write_csv():
+
+      write_csv(table_name, "county_lmi_summary.csv")
+
+    For this lesson, we pre-set a safe temporary path in the object out_file
+    (just like csv_path in Lesson 2—it is deleted when R closes, so in your own
+    scripts pass a real quoted file path).
+
+- Class: cmd_question
+  Output: >-
+    Export tier_summary to out_file using write_csv(). Remember: do NOT put
+    quotes around out_file because it is an R object holding the file path!
+  CorrectAnswer: write_csv(tier_summary, out_file)
+  AnswerTests: lmi_all(lmi_called_fn("write_csv"), lmi_file_created("out_file", "tier_summary"))
+  Hint: 'Use write_csv (underscore, not write.csv) with no quotes around out_file: write_csv(tier_summary, out_file)'
+
+- Class: text
+  Output: >-
+    Congratulations! You just completed a full state LMI Extract-Transform-Load
+    workflow: pulling BLS LAUS and Census ACS data, standardizing 5-digit
+    county FIPS codes, joining with left_join(), verifying the join,
+    summarizing with group_by() + summarize(), and exporting a clean CSV. When
+    you are on an open network with BLSloadR and tidycensus installed, try
+    fetch_laus_safe("OH", allow_live = TRUE) or BLSloadR::get_laus("OH")
+    directly for your own state!

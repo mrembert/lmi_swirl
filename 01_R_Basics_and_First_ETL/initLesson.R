@@ -43,7 +43,7 @@ suppressPackageStartupMessages({
 })
 
 # Clear stale lesson objects if the learner restarts Lesson 1 in the same R session
-for (.obj in c("unemp_rate", "dec_laus")) {
+for (.obj in c("county_ur", "dec_laus")) {
   if (exists(.obj, envir = globalenv(), inherits = FALSE)) {
     rm(list = .obj, envir = globalenv())
   }

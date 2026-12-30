@@ -125,11 +125,11 @@ acs_fallback <- counties |>
   ) |>
   arrange(GEOID)
 
-dir.create("02_Pulling_and_Joining_LMI_Data/data", recursive = TRUE, showWarnings = FALSE)
-saveRDS(laus_fallback, "02_Pulling_and_Joining_LMI_Data/data/laus_fallback.rds")
-saveRDS(acs_fallback, "02_Pulling_and_Joining_LMI_Data/data/acs_fallback.rds")
+dir.create("03_Pulling_and_Joining_LMI_Data/data", recursive = TRUE, showWarnings = FALSE)
+saveRDS(laus_fallback, "03_Pulling_and_Joining_LMI_Data/data/laus_fallback.rds")
+saveRDS(acs_fallback, "03_Pulling_and_Joining_LMI_Data/data/acs_fallback.rds")
 
 cat("Saved:\n")
 cat(" - 01_R_Basics_and_First_ETL/data/laus_sample.rds (", nrow(laus_sample), " rows)\n", sep = "")
-cat(" - 02_Pulling_and_Joining_LMI_Data/data/laus_fallback.rds (", nrow(laus_fallback), " rows)\n", sep = "")
-cat(" - 02_Pulling_and_Joining_LMI_Data/data/acs_fallback.rds (", nrow(acs_fallback), " rows)\n", sep = "")
+cat(" - 03_Pulling_and_Joining_LMI_Data/data/laus_fallback.rds (", nrow(laus_fallback), " rows)\n", sep = "")
+cat(" - 03_Pulling_and_Joining_LMI_Data/data/acs_fallback.rds (", nrow(acs_fallback), " rows)\n", sep = "")

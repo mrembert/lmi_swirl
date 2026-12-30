@@ -123,13 +123,14 @@ run_tests <- function() {
   # Lesson 1 checks
   rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
   source("01_R_Basics_and_First_ETL/initLesson.R", local = new.env(parent = globalenv()))
-  assign("unemp_rate", 0.042, envir = globalenv())
-  check_case("L1 stale unemp_rate + 1 + 1 rejected", "01_R_Basics_and_First_ETL",
-             "1 + 1", 'lmi_var_equiv("unemp_rate", 4200 / 100000)', FALSE)
+  assign("county_ur", 0.042, envir = globalenv())
+  assign("dec_laus", dplyr::filter(laus_sample, period == "M12"), envir = globalenv())
+  check_case("L1 stale county_ur + 1 + 1 rejected", "01_R_Basics_and_First_ETL",
+             "1 + 1", 'lmi_var_equiv("county_ur", 4200 / 100000)', FALSE)
   check_case("L1 space-in-arrow rejected", "01_R_Basics_and_First_ETL",
-             "unemp_rate < - 4200 / 100000", 'lmi_var_equiv("unemp_rate", 4200 / 100000)', FALSE)
+             "county_ur < - 4200 / 100000", 'lmi_var_equiv("county_ur", 4200 / 100000)', FALSE)
   check_case("L1 bare 0.042 rejected on Q2", "01_R_Basics_and_First_ETL",
-             "0.042", 'lmi_all(lmi_equiv_val(0.042), lmi_uses_var("unemp_rate"))', FALSE)
+             "0.042", 'lmi_all(lmi_equiv_val(0.042), lmi_uses_var("county_ur"))', FALSE)
   check_case("L1 bare laus_sample rejected on glimpse Q3", "01_R_Basics_and_First_ETL",
              "laus_sample", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_sample))', FALSE)
   check_case("L1 string '0.05' rejected on filter Q7", "01_R_Basics_and_First_ETL",
@@ -138,48 +139,65 @@ run_tests <- function() {
   check_case("L1 reordered select() accepted", "01_R_Basics_and_First_ETL",
              "laus_sample |> select(fips, area_name, labor_force, unemployment_rate)",
              "lmi_equiv_val(laus_sample |> select(area_name, fips, labor_force, unemployment_rate), ignore_col_order = TRUE)", TRUE)
+  check_case("L1 capstone bypassing filter() via dec_laus rejected", "01_R_Basics_and_First_ETL",
+             "dec_laus |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5)",
+             'lmi_all(lmi_called_fn("filter"), lmi_equiv_val(laus_sample |> filter(period == "M12") |> select(area_name, labor_force, unemployment_rate) |> arrange(desc(unemployment_rate)) |> head(5), ignore_col_order = TRUE))', FALSE)
 
-  # Lesson 2 checks
+  # Lesson 2 checks (Reading CSV and Excel Files)
   rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
-  source("02_Pulling_and_Joining_LMI_Data/initLesson.R", local = new.env(parent = globalenv()))
-  assign("laus_raw", fetch_laus_safe("OH"), envir = globalenv())
-  assign("acs_raw", fetch_acs_safe("OH"), envir = globalenv())
-  assign("laus_clean", laus_raw |> dplyr::filter(period == "M12", measure_text == "unemployment rate") |> dplyr::mutate(county_fips = substr(area_code, 3, 7)) |> dplyr::select(county_fips, area_text, unemp_rate = value), envir = globalenv())
-  assign("acs_clean", acs_raw |> dplyr::select(GEOID, median_income = estimate), envir = globalenv())
-  assign("lmi_joined", laus_clean |> dplyr::left_join(acs_clean, by = c("county_fips" = "GEOID")), envir = globalenv())
-  assign("tier_summary", lmi_joined |> dplyr::mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")) |> dplyr::group_by(income_tier) |> dplyr::summarize(counties = dplyr::n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)), envir = globalenv())
-  check_case("L2 bare laus_raw rejected on glimpse Q2", "02_Pulling_and_Joining_LMI_Data",
-             "laus_raw", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_raw))', FALSE)
-  check_case("L2 bare '' rejected on Q5", "02_Pulling_and_Joining_LMI_Data",
-             '""', 'lmi_all(lmi_called_fn("nzchar"), lmi_called_fn("Sys.getenv"), lmi_equiv_val(nzchar(Sys.getenv("CENSUS_API_KEY"))))', FALSE)
-  check_case("L2 reordered select() accepted on Q8", "02_Pulling_and_Joining_LMI_Data",
-             "acs_clean <- acs_raw |> select(median_income = estimate, GEOID)",
-             'lmi_var_equiv("acs_clean", acs_raw |> select(GEOID, median_income = estimate), ignore_col_order = TRUE)', TRUE)
-  check_case("L2 write.csv() rejected on Q12", "02_Pulling_and_Joining_LMI_Data",
-             "write.csv(tier_summary, out_file)",
-             'lmi_all(lmi_called_fn("write_csv"), lmi_file_created("out_file", "tier_summary"))', FALSE)
-  check_case("L2 unquoted fetch_laus_safe(OH) errors", "02_Pulling_and_Joining_LMI_Data",
-             "tryCatch({ fetch_laus_safe(OH); FALSE }, error = function(e) TRUE)",
-             "lmi_equiv_val(TRUE)", TRUE)
-
-  # Lesson 3 checks
-  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
-  source("03_Reading_CSV_and_Excel_Files/initLesson.R", local = new.env(parent = globalenv()))
+  source("02_Reading_CSV_and_Excel_Files/initLesson.R", local = new.env(parent = globalenv()))
   assign("qcew_raw", suppressMessages(readr::read_csv(csv_path, show_col_types = FALSE, progress = FALSE)), envir = globalenv())
-  check_case("L3 base read.csv() rejected on Q2", "03_Reading_CSV_and_Excel_Files",
+  check_case("L2 base read.csv() rejected on Q2", "02_Reading_CSV_and_Excel_Files",
              "qcew_raw <- read.csv(csv_path)",
              'lmi_all(lmi_called_fn("read_csv"), lmi_var_equiv("qcew_raw", read_csv(csv_path)))', FALSE)
-  check_case("L3 bare qcew_raw rejected on glimpse Q3", "03_Reading_CSV_and_Excel_Files",
+  check_case("L2 bare qcew_raw rejected on glimpse Q3", "02_Reading_CSV_and_Excel_Files",
              "qcew_raw", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(qcew_raw))', FALSE)
-  check_case("L3 omitted col_types rejected on Q5", "03_Reading_CSV_and_Excel_Files",
+  check_case("L2 omitted col_types rejected on Q5", "02_Reading_CSV_and_Excel_Files",
              'qcew_clean <- read_csv(csv_path, na = c("", "NA", "*"))',
-             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("\\\\bfips\\\\s*="), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
-  check_case("L3 wrong-case FIPS rejected on Q5", "03_Reading_CSV_and_Excel_Files",
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("(\\\\bfips\\\\s*=|col_types\\\\s*=\\\\s*[\\"\']c)"), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
+  check_case("L2 wrong-case FIPS rejected on Q5", "02_Reading_CSV_and_Excel_Files",
              'qcew_clean <- suppressWarnings(read_csv(csv_path, col_types = cols(FIPS = col_character()), na = c("", "NA", "*")))',
-             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("\\\\bfips\\\\s*="), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
-  check_case("L3 skip = 2 rejected on Q12", "03_Reading_CSV_and_Excel_Files",
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("(\\\\bfips\\\\s*=|col_types\\\\s*=\\\\s*[\\"\']c)"), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
+  check_case("L2 compact col_types='cccdd' accepted on Q5", "02_Reading_CSV_and_Excel_Files",
+             'qcew_clean <- read_csv(csv_path, col_types = "cccdd", na = c("", "NA", "*"))',
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("(\\\\bfips\\\\s*=|col_types\\\\s*=\\\\s*[\\"\']c)"), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', TRUE)
+  check_case("L2 na='*' alone rejected because of blank cell on Q5", "02_Reading_CSV_and_Excel_Files",
+             'qcew_clean <- read_csv(csv_path, col_types = cols(fips = col_character()), na = "*")',
+             'lmi_all(lmi_called_fn("read_csv"), lmi_expr_has("col_types\\\\s*="), lmi_expr_has("(\\\\bfips\\\\s*=|col_types\\\\s*=\\\\s*[\\"\']c)"), lmi_var_equiv("qcew_clean", read_csv(csv_path, col_types = cols(fips = col_character()), na = c("", "NA", "*"))))', FALSE)
+  check_case("L2 skip = 2 rejected on Q12", "02_Reading_CSV_and_Excel_Files",
              'industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 2)',
              'lmi_all(lmi_called_fn("read_excel"), lmi_expr_has("skip\\\\s*=\\\\s*3"), lmi_var_equiv("industry_clean", read_excel(excel_path, sheet = "Industry_Summary", skip = 3)))', FALSE)
+
+  # Lesson 3 checks (Pulling and Joining LMI Data)
+  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+  source("03_Pulling_and_Joining_LMI_Data/initLesson.R", local = new.env(parent = globalenv()))
+  assign("laus_raw", fetch_laus_safe("OH"), envir = globalenv())
+  assign("acs_raw", fetch_acs_safe("OH"), envir = globalenv())
+  assign("laus_dec", laus_raw |> dplyr::filter(period == "M12", measure_text == "unemployment rate") |> dplyr::mutate(county_fips = substr(area_code, 3, 7)), envir = globalenv())
+  assign("laus_clean", laus_dec |> dplyr::select(county_fips, area_text, unemp_rate = value), envir = globalenv())
+  assign("acs_clean", acs_raw |> dplyr::select(GEOID, median_income = estimate), envir = globalenv())
+  assign("lmi_joined", laus_clean |> dplyr::left_join(acs_clean, by = c("county_fips" = "GEOID")), envir = globalenv())
+  assign("lmi_tiered", lmi_joined |> dplyr::mutate(income_tier = ifelse(median_income >= 70000, "Higher Income", "Lower Income")), envir = globalenv())
+  assign("tier_summary", lmi_tiered |> dplyr::group_by(income_tier) |> dplyr::summarize(counties = dplyr::n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)), envir = globalenv())
+  check_case("L3 bare laus_raw rejected on glimpse Q2", "03_Pulling_and_Joining_LMI_Data",
+             "laus_raw", 'lmi_all(lmi_called_fn("glimpse"), lmi_equiv_val(laus_raw))', FALSE)
+  check_case("L3 reordered select() accepted on acs_clean", "03_Pulling_and_Joining_LMI_Data",
+             "acs_clean <- acs_raw |> select(median_income = estimate, GEOID)",
+             'lmi_var_equiv("acs_clean", acs_raw |> select(GEOID, median_income = estimate), ignore_col_order = TRUE)', TRUE)
+  check_case("L3 reordered summarize() columns accepted on tier_summary", "03_Pulling_and_Joining_LMI_Data",
+             "tier_summary <- lmi_tiered |> group_by(income_tier) |> summarize(avg_unemp = mean(unemp_rate, na.rm = TRUE), counties = n())",
+             'lmi_var_equiv("tier_summary", lmi_tiered |> group_by(income_tier) |> summarize(counties = n(), avg_unemp = mean(unemp_rate, na.rm = TRUE)), ignore_col_order = TRUE)', TRUE)
+  check_case("L3 write.csv() rejected on write_csv", "03_Pulling_and_Joining_LMI_Data",
+             "write.csv(tier_summary, out_file)",
+             'lmi_all(lmi_called_fn("write_csv"), lmi_file_created("out_file", "tier_summary"))', FALSE)
+  check_case("L3 unquoted fetch_laus_safe(OH) errors", "03_Pulling_and_Joining_LMI_Data",
+             "tryCatch({ fetch_laus_safe(OH); FALSE }, error = function(e) TRUE)",
+             "lmi_equiv_val(TRUE)", TRUE)
+  # Verify corrupted laus_raw in globalenv() does not break immutable reference test
+  assign("laus_raw", tibble::tibble(x = 1), envir = globalenv())
+  check_case("L3 corrupted globalenv laus_raw still rejected against immutable ref", "03_Pulling_and_Joining_LMI_Data",
+             "laus_dec <- laus_raw",
+             'lmi_var_equiv("laus_dec", laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)))', FALSE)
 
   # --- Verify .swc unpack compatibility if dist/lmi_swirl.swc exists ---
   swc_path <- file.path("dist", "lmi_swirl.swc")

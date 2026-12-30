@@ -54,17 +54,17 @@ for (.obj in c("qcew_raw", "qcew_clean", "county_xl", "industry_clean")) {
 # Use distinct temporary names so rm() never deletes globalenv() bindings
 # even if initLesson.R is sourced with local = FALSE.
 .csv_tmp <- .find_lesson_file(
-  "03_Reading_CSV_and_Excel_Files",
+  "02_Reading_CSV_and_Excel_Files",
   file.path("data", "county_qcew_sample.csv")
 )
 .excel_tmp <- .find_lesson_file(
-  "03_Reading_CSV_and_Excel_Files",
+  "02_Reading_CSV_and_Excel_Files",
   file.path("data", "lmi_workbook.xlsx")
 )
 
 options(
-  lmi_swirl.l3_csv_path = .csv_tmp,
-  lmi_swirl.l3_excel_path = .excel_tmp
+  lmi_swirl.l2_csv_path = .csv_tmp,
+  lmi_swirl.l2_excel_path = .excel_tmp
 )
 assign("csv_path", .csv_tmp, envir = globalenv())
 assign("excel_path", .excel_tmp, envir = globalenv())
