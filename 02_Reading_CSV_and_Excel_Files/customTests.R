@@ -109,6 +109,13 @@ lmi_expr_has <- function(pattern) {
   grepl(pattern, expr_txt)
 }
 
+lmi_no_assign <- function() {
+  e <- get("e", parent.frame())
+  if (!is.call(e$expr)) return(TRUE)
+  op <- as.character(e$expr[[1]])
+  !(op %in% c("<-", "=", "<<-"))
+}
+
 lmi_all <- function(...) {
   checks <- list(...)
   all(vapply(checks, isTRUE, logical(1)))

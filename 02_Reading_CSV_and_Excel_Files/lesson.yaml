@@ -9,11 +9,10 @@
 - Class: text
   Output: >-
     Welcome to Lesson 2: Reading CSV and Excel Files!
-    In day-to-day LMI work, much of your data arrives as local .csv or .xlsx
-    downloads rather than from an API. In the next 20-30 minutes, you will
-    import both formats cleanly using readr and readxl—and avoid two classic
-    agency pitfalls: dropped leading zeros in FIPS codes and title rows at the
-    top of Excel sheets.
+    In day-to-day LMI work, much of your data lives in local .csv or .xlsx
+    files. In the next 20-30 minutes, you will import both formats cleanly
+    using readr and readxl—and avoid two classic agency pitfalls: dropped
+    leading zeros in FIPS codes and title rows at the top of Excel sheets.
 
 - Class: text
   Output: |
@@ -66,15 +65,16 @@
 
 - Class: mult_question
   Output: >-
-    Look closely at the column types in qcew_raw. Here, modern read_csv() kept
-    fips as <chr> only because row 1 starts with a leading zero ("01001")—in an
-    Ohio-only file starting with "39049", it would guess numbers (and Excel or
-    base R's read.csv() always strip leading zeros!). What happened to
-    avg_weekly_wage?
-  AnswerChoices: 'avg_weekly_wage became <chr> text because of "*" suppression markers;avg_weekly_wage became <dbl> numbers with NA for "*";avg_weekly_wage was dropped automatically;The header row was skipped'
-  CorrectAnswer: 'avg_weekly_wage became <chr> text because of "*" suppression markers'
-  AnswerTests: omnitest(correctVal = 'avg_weekly_wage became <chr> text because of "*" suppression markers')
-  Hint: Check the type tag next to avg_weekly_wage (<chr> means character text, not numeric <dbl>).
+    Look closely at the glimpse(qcew_raw) output. Notice that employment is
+    <dbl> (numeric), while avg_weekly_wage is <chr> (character text, with
+    quotes around "912", "*", and "NA"). (Meanwhile, read_csv() kept fips as
+    <chr> only because row 1 starts with "01001"—in an Ohio-only file starting
+    with "39049", it would guess numbers!) Why did read_csv() import
+    avg_weekly_wage as <chr> text instead of <dbl> numbers?
+  AnswerChoices: 'Because "*" is a non-numeric suppression marker, forcing the whole column to text;Because read_csv() always imports wage columns as text;Because avg_weekly_wage has a missing NA value;Because the column name contains underscores'
+  CorrectAnswer: 'Because "*" is a non-numeric suppression marker, forcing the whole column to text'
+  AnswerTests: omnitest(correctVal = 'Because "*" is a non-numeric suppression marker, forcing the whole column to text')
+  Hint: Standard NA values keep a column numeric, but a text symbol like "*" forces the whole column to <chr>.
 
 - Class: text
   Output: |
@@ -161,24 +161,27 @@
 - Class: cmd_question
   Output: >-
     Preview what happens when you read the "Industry_Summary" tab with
-    read_excel() and no extra arguments.
+    read_excel() and no extra arguments. Run read_excel(excel_path, sheet =
+    "Industry_Summary") without assigning it to an object so the messy table
+    prints to your console.
   CorrectAnswer: read_excel(excel_path, sheet = "Industry_Summary")
-  AnswerTests: lmi_all(lmi_called_fn("read_excel"), lmi_equiv_val(read_excel(excel_path, sheet = "Industry_Summary")))
-  Hint: Type read_excel(excel_path, sheet = "Industry_Summary") and press Enter.
+  AnswerTests: lmi_all(lmi_no_assign(), lmi_called_fn("read_excel"), lmi_equiv_val(read_excel(excel_path, sheet = "Industry_Summary")))
+  Hint: 'Do not assign to an object—just run: read_excel(excel_path, sheet = "Industry_Summary")'
 
 - Class: mult_question
   Output: >-
-    Notice how the title became the first column name and the real headers
-    (naics_sector, sector_name, ...) landed inside row 3 of the imported table!
-    Counting from the top of the Excel sheet (including the title row that
-    became the header), how many rows should we skip so Excel row 4 becomes the
-    header row?
+    Look at the printed table: Excel row 1 ("Quarterly Wage...") became the
+    first column name, tibble row 1 is the "Source:" line, tibble row 2 is
+    blank (NA), and tibble row 3 holds the real column headers (naics_sector,
+    sector_name, employment, avg_weekly_wage). In read_excel(), skip = N
+    drops the first N rows of the Excel sheet before reading the header. How
+    many rows must we skip so the real headers become the column names?
   AnswerChoices: skip = 1;skip = 2;skip = 3;skip = 4
   CorrectAnswer: skip = 3
   AnswerTests: omnitest(correctVal = 'skip = 3')
   Hint: >-
-    Skip the title row (1), the source line (2), and the blank row (3) so row
-    4 becomes the header row.
+    Skip the title row (1), the source line (2), and the blank row (3) so the
+    real header row becomes row 1 of the read.
 
 - Class: cmd_question
   Output: >-

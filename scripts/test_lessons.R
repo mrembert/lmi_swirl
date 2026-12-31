@@ -167,6 +167,9 @@ run_tests <- function() {
   check_case("L2 skip = 2 rejected on Q12", "02_Reading_CSV_and_Excel_Files",
              'industry_clean <- read_excel(excel_path, sheet = "Industry_Summary", skip = 2)',
              'lmi_all(lmi_called_fn("read_excel"), lmi_expr_has("skip\\\\s*=\\\\s*3"), lmi_var_equiv("industry_clean", read_excel(excel_path, sheet = "Industry_Summary", skip = 3)))', FALSE)
+  check_case("L2 assignment rejected on Industry_Summary preview Q10", "02_Reading_CSV_and_Excel_Files",
+             'county_xl <- read_excel(excel_path, sheet = "Industry_Summary")',
+             'lmi_all(lmi_no_assign(), lmi_called_fn("read_excel"), lmi_equiv_val(read_excel(excel_path, sheet = "Industry_Summary")))', FALSE)
 
   # Lesson 3 checks (Pulling and Joining LMI Data)
   rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
