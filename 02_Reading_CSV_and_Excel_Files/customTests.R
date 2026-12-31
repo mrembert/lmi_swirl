@@ -36,15 +36,34 @@
   suppressMessages(suppressWarnings(eval(expr, envir = .lmi_ref_env())))
 }
 
-.lmi_assigned_var <- function(expr, var_name) {
-  if (!is.call(expr) || length(expr) < 3) return(FALSE)
+.lmi_extract_assigned_var <- function(expr) {
+  if (!is.call(expr) || length(expr) < 3) return(NULL)
   op <- as.character(expr[[1]])
   if (op %in% c("<-", "=", "<<-")) {
     lhs <- expr[[2]]
-    if (is.symbol(lhs) && identical(as.character(lhs), var_name)) return(TRUE)
-    if (is.character(lhs) && identical(lhs, var_name)) return(TRUE)
+    if (is.symbol(lhs)) return(as.character(lhs))
+    if (is.character(lhs) && length(lhs) == 1) return(lhs)
   }
-  FALSE
+  NULL
+}
+
+.lmi_assigned_var <- function(expr, var_name) {
+  identical(.lmi_extract_assigned_var(expr), var_name)
+}
+
+.lmi_notify_wrong_assignment <- function(expected_var, actual_var, rhs_ok) {
+  if (!is.null(actual_var)) {
+    if (isTRUE(rhs_ok)) {
+      cat("\n| Almost! Your code on the right of <- is correct, but you assigned it to `",
+          actual_var, "` instead of `", expected_var, "`.\n", sep = "")
+    } else {
+      cat("\n| Check your assignment target: you assigned to `",
+          actual_var, "`, but this step asks you to save to `", expected_var, "`.\n", sep = "")
+    }
+  } else if (isTRUE(rhs_ok)) {
+    cat("\n| Almost! Your code is correct, but you didn't save it. Assign the result to `",
+        expected_var, "` using `", expected_var, " <- ...`.\n", sep = "")
+  }
 }
 
 lmi_equiv_val <- function(expected_expr) {
@@ -56,21 +75,28 @@ lmi_equiv_val <- function(expected_expr) {
 
 lmi_var_equiv <- function(var_name, expected_expr) {
   e <- get("e", parent.frame())
+  expected <- tryCatch(.lmi_eval_quiet(substitute(expected_expr)), error = function(err) NULL)
+  if (is.null(expected)) return(FALSE)
   if (!.lmi_assigned_var(e$expr, var_name)) {
+    actual_var <- .lmi_extract_assigned_var(e$expr)
+    rhs_ok <- .lmi_same(e$val, expected)
+    .lmi_notify_wrong_assignment(var_name, actual_var, rhs_ok)
     return(FALSE)
   }
   if (!exists(var_name, envir = globalenv(), inherits = FALSE)) {
     return(FALSE)
   }
   actual <- get(var_name, envir = globalenv(), inherits = FALSE)
-  expected <- tryCatch(.lmi_eval_quiet(substitute(expected_expr)), error = function(err) NULL)
-  if (is.null(expected)) return(FALSE)
   .lmi_same(actual, expected)
 }
 
 lmi_var_is_df <- function(var_name, required_cols = NULL) {
   e <- get("e", parent.frame())
   if (!.lmi_assigned_var(e$expr, var_name)) {
+    actual_var <- .lmi_extract_assigned_var(e$expr)
+    rhs_ok <- inherits(e$val, "data.frame") && nrow(e$val) > 0 &&
+      (is.null(required_cols) || all(required_cols %in% names(e$val)))
+    .lmi_notify_wrong_assignment(var_name, actual_var, rhs_ok)
     return(FALSE)
   }
   if (!exists(var_name, envir = globalenv(), inherits = FALSE)) {

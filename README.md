@@ -24,9 +24,9 @@ install_course_github("mrembert", "lmi_swirl", branch = "main")
 swirl()
 ```
 
-### Option B: Offline `.swc` install (firewalled state agency laptops)
+### Option B: Offline `.swc` install (firewalled work laptops)
 
-If your agency blocks direct GitHub downloads from R:
+If your network blocks direct GitHub downloads from R:
 
 1. Download [`dist/lmi_swirl.swc`](dist/lmi_swirl.swc) (or grab the copy shared in NASWA Teams / email).
 2. In RStudio, run:
@@ -37,7 +37,7 @@ install_course()   # Select the downloaded lmi_swirl.swc file when prompted
 swirl()
 ```
 
-> **Note on network & API keys:** Core exercises run cleanly offline using bundled county LAUS and ACS snapshots. In Lesson 3, live calls to `BLSloadR::get_laus()` and `tidycensus::get_acs()` are demonstrated with automatic fallback to bundled data if your agency network blocks external downloads or you have not yet configured a free Census API key (`tidycensus::census_api_key("YOUR_KEY", install = TRUE)`).
+> **Note on network & API keys:** Core exercises run cleanly offline using bundled county LAUS and ACS snapshots. In Lesson 3, live calls to `BLSloadR::get_laus()` and `tidycensus::get_acs()` are demonstrated with automatic fallback to bundled data if your network blocks external downloads or you have not yet configured a free Census API key (`tidycensus::census_api_key("YOUR_KEY", install = TRUE)`).
 
 ## Prototype Lessons (Ready for Cochair Testing)
 
@@ -61,13 +61,13 @@ swirl()
 
 ## Cochair Testing Checklist
 
-When testing Lessons 1–3 on your state agency laptop, please note:
+When testing Lessons 1–3 on your work laptop, please note:
 
 1. Whether CRAN installation of `swirl`, `tidyverse`, `BLSloadR`, and `tidycensus` succeeded cleanly.
-2. Whether Option A (GitHub) or Option B (`.swc` file) worked on your agency network.
+2. Whether Option A (GitHub) or Option B (`.swc` file) worked on your work network.
 3. Whether live data pulls (`fetch_laus_safe("OH", allow_live = TRUE)`) worked or fell back cleanly to the bundled data.
 4. Whether prompt wording and pacing feel approachable for a zero-R beginner (~15–20 minutes per lesson).
-5. Whether any agency security software flagged `swirl`'s temporary files or CSV export.
+5. Whether any security software flagged `swirl`'s temporary files or CSV export.
 
 ## Maintainer Scripts
 

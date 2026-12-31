@@ -32,12 +32,12 @@
 
 - Class: text
   Output: |
-    In real agency scripts, you pull BLS LAUS flat files directly with:
+    In real-world scripts, you might pull BLS LAUS flat files directly with:
 
       BLSloadR::get_laus(geography = "OH")
 
     Notice the double colon (::)—it means "use the get_laus() function from the
-    BLSloadR package." Because some state laptops sit behind firewalls, this
+    BLSloadR package." Because work laptops sometimes sit behind firewalls, this
     lesson provides fetch_laus_safe(), which returns the exact same BLSloadR
     columns offline (and can try a live download with allow_live = TRUE).
 
@@ -116,7 +116,7 @@
   Output: |
     Next, let's bring in county median household income (Census ACS table
     variable B19013_001, 2023 5-year estimate) using tidycensus. In your own
-    scripts, you register a free Census API key once with:
+    work, you might register a free Census API key once with:
 
       tidycensus::census_api_key("YOUR_KEY", install = TRUE)
 
@@ -259,7 +259,7 @@
 
     For this lesson, we pre-set a safe temporary path in the object out_file
     (just like csv_path in Lesson 2—it is deleted when R closes, so in your own
-    scripts pass a real quoted file path).
+    work you would pass a real quoted file path).
 
 - Class: cmd_question
   Output: >-

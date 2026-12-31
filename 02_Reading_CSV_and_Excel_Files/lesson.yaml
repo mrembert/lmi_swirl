@@ -11,7 +11,7 @@
     Welcome to Lesson 2: Reading CSV and Excel Files!
     In day-to-day LMI work, much of your data lives in local .csv or .xlsx
     files. In the next 20-30 minutes, you will import both formats cleanly
-    using readr and readxl—and avoid two classic agency pitfalls: dropped
+    using readr and readxl—and avoid two classic pitfalls in your work: dropped
     leading zeros in FIPS codes and title rows at the top of Excel sheets.
 
 - Class: text
@@ -34,7 +34,7 @@
 
 - Class: text
   Output: >-
-    In your own scripts, you pass a file path in quotes, such as
+    In your own work, you might pass a file path in quotes, such as
     "data/county_wages.csv". Because swirl installs course files in a different
     folder on each laptop, this lesson pre-sets two safe file path objects for
     you: csv_path and excel_path.
@@ -123,7 +123,7 @@
   Output: >-
     Now let's switch to Excel workbooks (.xlsx) using the readxl package.
     readxl works on every operating system without needing Java or Excel
-    installed—ideal for locked-down agency laptops. Because Excel files often
+    installed—ideal for locked-down work laptops. Because Excel files often
     contain multiple tabs, your first step is to list the sheet names with
     excel_sheets().
 
@@ -154,7 +154,7 @@
 
 - Class: text
   Output: >-
-    Now let's look at a very common agency Excel layout: a report tab that
+    Now let's look at a very common Excel layout in LMI work: a report tab that
     starts with a title, a source line, and a blank row before the actual
     column headers begin.
 
@@ -215,7 +215,7 @@
     R while preserving FIPS leading zeros, handling suppressed "*" values, and
     skipping title rows.
 
-    A few handy extras for your own agency scripts (install these packages once
+    A few handy extras you might use in your own work (install these packages once
     with install.packages() if you don't have them yet):
 
     - here::here("data", "file.csv") builds portable file paths across

@@ -196,11 +196,44 @@ run_tests <- function() {
   check_case("L3 unquoted fetch_laus_safe(OH) errors", "03_Pulling_and_Joining_LMI_Data",
              "tryCatch({ fetch_laus_safe(OH); FALSE }, error = function(e) TRUE)",
              "lmi_equiv_val(TRUE)", TRUE)
+  # Verify wrong/missing assignment target produces targeted feedback
+  check_msg_case <- function(label, lesson, ans_str, test_str, expected_pattern) {
+    eval_env <- new.env(parent = test_envs[[lesson]])
+    expr <- parse(text = ans_str)[[1]]
+    val <- eval(expr, envir = globalenv())
+    eval_env$e <- list(expr = expr, val = val)
+    out <- paste(capture.output({
+      res <- isTRUE(eval(parse(text = test_str)[[1]], envir = eval_env))
+    }), collapse = "\n")
+    if (!res && grepl(expected_pattern, out)) {
+      cat("  [PASS] ", label, "\n", sep = "")
+    } else {
+      cat("  [FAIL] ", label, " -> res=", res, ", out=", out, "\n", sep = "")
+      failures <<- failures + 1L
+    }
+  }
+  check_msg_case("L3 missing assignment target on laus_clean", "03_Pulling_and_Joining_LMI_Data",
+                 "laus_dec |> select(county_fips, area_text, unemp_rate = value)",
+                 'lmi_var_equiv("laus_clean", laus_dec |> select(county_fips, area_text, unemp_rate = value), ignore_col_order = TRUE)',
+                 "didn't save it.*`laus_clean`")
+  check_msg_case("L3 wrong assignment target laus_dec instead of laus_clean", "03_Pulling_and_Joining_LMI_Data",
+                 "laus_dec <- laus_dec |> select(county_fips, area_text, unemp_rate = value)",
+                 'lmi_var_equiv("laus_clean", laus_dec |> select(county_fips, area_text, unemp_rate = value), ignore_col_order = TRUE)',
+                 "assigned it to `laus_dec` instead of `laus_clean`")
+
   # Verify corrupted laus_raw in globalenv() does not break immutable reference test
   assign("laus_raw", tibble::tibble(x = 1), envir = globalenv())
   check_case("L3 corrupted globalenv laus_raw still rejected against immutable ref", "03_Pulling_and_Joining_LMI_Data",
              "laus_dec <- laus_raw",
              'lmi_var_equiv("laus_dec", laus_raw |> filter(period == "M12", measure_text == "unemployment rate") |> mutate(county_fips = substr(area_code, 3, 7)))', FALSE)
+
+  # Lesson 1 wrong assignment target check (in clean L1 env)
+  rm(list = ls(envir = globalenv(), all.names = TRUE), envir = globalenv())
+  source("01_R_Basics_and_First_ETL/initLesson.R", local = new.env(parent = globalenv()))
+  check_msg_case("L1 wrong assignment target on dec_laus", "01_R_Basics_and_First_ETL",
+                 'laus_sample <- laus_sample |> filter(period == "M12")',
+                 'lmi_var_equiv("dec_laus", laus_sample |> filter(period == "M12"))',
+                 "assigned it to `laus_sample` instead of `dec_laus`")
 
   # --- Verify .swc unpack compatibility if dist/lmi_swirl.swc exists ---
   swc_path <- file.path("dist", "lmi_swirl.swc")

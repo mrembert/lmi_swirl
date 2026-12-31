@@ -69,7 +69,7 @@
 
     For this lesson, we pre-loaded a bundled county LAUS table called
     laus_sample (20 Ohio counties across all 12 months of 2024). Because it is
-    bundled with the lesson, everything works even behind agency firewalls.
+    bundled with the lesson, everything works even behind workplace firewalls.
 
 - Class: cmd_question
   Output: >-
